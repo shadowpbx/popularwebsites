@@ -1,0 +1,20 @@
+[package]
+name = "domain-search"
+version = "1.0.0"
+edition = "2021"
+description = "Local ranked-domain search for Tranco snapshots"
+publish = false
+
+[[bin]]
+name = "domains"
+path = "src/main.rs"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[lints.rust]
+unsafe_code = "forbid"

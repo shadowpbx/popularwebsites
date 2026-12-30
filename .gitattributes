@@ -1,0 +1,17 @@
+* text=auto
+*.rs text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
+*.c text eol=lf
+*.md text eol=lf
+Makefile text eol=lf
+SHA256SUMS text eol=lf
+page.html text eol=lf
+
+# Keep the exact CRLF snapshot, generated page and executables byte-for-byte.
+top-1m.csv binary
+top-1m.csv.zip binary
+top-1m.idx binary
+/domains binary
+/download-tranco binary
+/domains.html binary linguist-generated=true

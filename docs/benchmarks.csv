@@ -1,0 +1,15 @@
+test_set,run,exact_hit_ns,exact_miss_ns,alpha_prefix_up_to_10_ns,peak_process_MB
+initial,1,261,221,201,7.98
+initial,2,253,216,173,7.98
+initial,3,225,215,172,7.97
+initial,4,244,215,174,7.98
+initial,5,266,221,177,7.98
+initial,6,229,216,174,7.98
+initial,7,229,214,175,7.98
+release,1,210,214,172,7.95
+release,2,213,211,171,7.98
+release,3,195,212,171,8.05
+release,4,200,211,171,7.97
+release,5,192,213,173,7.97
+release,6,200,212,169,7.97
+release,7,197,211,171,7.98

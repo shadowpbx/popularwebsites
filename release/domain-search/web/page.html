@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<title>Domain Atlas · Offline search</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' rx='9' fill='%233f54e9'/%3E%3Cpath fill='white' d='M5 24 15 6h3l9 18h-6l-5-10-5 10z'/%3E%3C/svg%3E">
+<style>
+:root{
+ --bg:#f7f8fb;--white:#fff;--ink:#161d32;--muted:#5a647b;--subtle:#68748c;
+ --line:#e0e4ed;--blue:#3653df;--deep:#233fc7;--pale:#e9edff;
+ --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+ font-family:Inter,"Lato","Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);
+ font-synthesis:none;-webkit-font-smoothing:antialiased
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,dl,dd{margin:0}
+html{scrollbar-gutter:stable}body{min-height:100vh;min-height:100svh}
+button,input,select{font:inherit;color:inherit}
+button,select,label,input[type=radio]{cursor:pointer}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:0;background:transparent;padding:0}
+button:disabled,select:disabled{cursor:default;opacity:.48}
+a{color:inherit;text-decoration:none}
+button,a,label,select{touch-action:manipulation}
+:focus-visible{outline:3px solid #94a8ff;outline-offset:3px}
+svg.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,a,select,.mode span,.search{transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+[hidden]{display:none!important}
+.sr{position:absolute;overflow:hidden;clip-path:inset(50%);white-space:nowrap;width:1px;height:1px}
+.container{width:min(100% - 96px,1024px);margin-inline:auto}
+header{background:var(--white);border-bottom:1px solid var(--line)}
+.topbar,.brand,.cluster,.offline,.meta,.tools,.controls,.chips,.select,.query-line,.domain-link,.pager,.modal-head,.timing{display:flex;align-items:center}
+.topbar,.meta,.controls,.pager,.modal-head{justify-content:space-between}
+.topbar{min-height:74px}
+.brand{gap:11px;font-weight:900;font-size:22px;letter-spacing:-.8px}
+.brand>svg{width:35px;height:35px}
+.cluster{gap:20px}
+.offline{gap:9px;font-size:14px;font-weight:600;color:#455168}
+.light{width:8px;height:8px;background:#17a16b;border-radius:50%;box-shadow:0 0 0 4px #e3f7ef}
+.light.init{background:#dd9521;box-shadow:0 0 0 4px #fff2d8}
+.light.bad{background:#cb3d3d;box-shadow:0 0 0 4px #ffebeb}
+.divider{height:21px;border-right:1px solid var(--line)}
+.info{font-size:14px;font-weight:700;color:#47546c;height:36px}
+.info:hover,.domain-link:hover,.link-btn:hover,.quiet:hover{color:var(--blue)}
+.info svg.icon{width:17px;height:17px}
+.hero{position:relative;isolation:isolate;padding-top:53px}
+h1{letter-spacing:-2.1px;font-size:clamp(40px,4vw,54px);line-height:1.1;font-weight:900}
+h1 span{color:var(--blue)}
+.intro{font-size:17px;line-height:1.5;margin-top:11px;color:var(--muted);font-weight:400;letter-spacing:.03px}
+.intro b{color:#34425e;font-weight:700}
+.world{position:absolute;z-index:-1;pointer-events:none;width:343px;height:191px;right:0;top:5px;overflow:visible}
+.search{height:72px;margin-top:30px;padding:9px 10px 9px 23px;display:flex;align-items:center;gap:15px;border:1px solid #d7ddec;background:white;border-radius:16px;box-shadow:0 5px 15px #27385c09,0 1px 3px #2031600b}
+.search:focus-within{border-color:#687df4;box-shadow:0 0 0 4px #425cef12,0 5px 18px #28396c08}
+.search>.icon{height:25px;width:25px;color:#737f96;stroke-width:1.9}
+.search input{display:block;min-width:0;width:100%;height:100%;border:0;padding:0;outline:none;background:none;cursor:text;font-size:18px;letter-spacing:.01px}
+.search input::placeholder{color:#7a8498;opacity:1}
+.primary{height:100%;padding:0 28px;font-size:16px;font-weight:700;background:var(--blue);border-radius:10px;color:white;gap:13px;box-shadow:0 2px 3px #14255717}
+.primary:not(:disabled):hover{background:var(--deep)}
+.primary svg.icon{width:18px;height:18px;stroke-width:2.1}
+.clear,.action,.close{flex:none;color:var(--subtle);border-radius:8px;width:35px;height:35px}
+.clear:hover,.action:hover,.close:hover{background:#eaf0ff;color:var(--deep)}
+.controls{gap:16px;margin-top:17px}
+.chips{gap:6px;flex-wrap:wrap;border:0;margin:0;padding:0;min-width:0}
+.mode{position:relative}
+.mode input{appearance:none;margin:0;position:absolute;inset:0;height:100%;width:100%;opacity:0}
+.mode span{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 15px;font-size:14px;font-weight:700;line-height:1.2;color:#505c73;border-radius:22px;border:1px solid #dfe4ed;background:#fff;white-space:nowrap}
+.mode:hover span{background:#f0f3ff;border-color:#ced6f6}
+.mode input:checked+span{color:#2745cc;background:#e7ebff;border-color:#ced7ff}
+.mode input:focus-visible+span{outline:3px solid #94a8ff;outline-offset:2px}
+.mode svg.icon{display:none;width:15px;height:15px;stroke-width:2.35}
+.mode input:checked+span svg{display:block}
+.hint{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--subtle)}
+kbd {font:13px var(--mono);min-width:22px;text-align:center;background:white;border:1px solid #dbe0e9;border-radius:5px;padding:2px 5px;box-shadow:0 1px 0 #dbe0e9;color:#49556b}
+.results{margin-top:40px;scroll-margin-top:10px}
+.meta{gap:12px 14px;margin-bottom:15px;flex-wrap:wrap}
+.query-line{gap:15px;flex-wrap:wrap}
+h2{font-size:23px;line-height:1.3;font-weight:800;letter-spacing:-.7px}
+.timing{font-size:13px;gap:5px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.timing svg.icon{width:15px;height:15px}
+.tools{gap:9px}
+.select{background:#fff;position:relative;border:1px solid #dae0ea;border-radius:9px;color:#414e66}
+.select:hover{border-color:#b4c0d8}
+.select select{appearance:none;height:38px;padding:0 32px 0 13px;font-size:14px;font-weight:600;border-radius:9px;border:0;background:transparent}
+.select.sort select{padding-left:36px}
+.select .icon{position:absolute;right:10px;pointer-events:none;width:15px;height:15px;stroke-width:2}
+.select .icon.first{left:12px;stroke-width:1.8;width:17px;height:17px}
+.data{border:1px solid var(--line);box-shadow:0 2px 5px #1a244d04;border-radius:16px;overflow:hidden;background:white}
+table{border-collapse:collapse;table-layout:fixed;width:100%;text-align:left}
+col.rank{width:15%}col.actions{width:138px}
+th,td{padding:0 25px;border-bottom:1px solid #e8ebf2}
+th{height:43px;background:#f0f3f9;color:#5d687e;font-size:11px;letter-spacing:1.15px;text-transform:uppercase;font-weight:800}
+td{height:59px;font-size:16px}
+tbody tr:hover{background:#fafbff}
+td:first-child{font-size:14px;letter-spacing:-.15px;color:#626e84;font-variant-numeric:tabular-nums;font-weight:600}
+td:last-child,th:last-child{text-align:right}
+.domain-link{width:fit-content;max-width:100%;gap:13px}
+.hostname{font-size:16px;font-weight:700;letter-spacing:-.1px;overflow-wrap:anywhere;line-height:1.3;padding-block:10px}
+mark{background:#dfe6ff;color:#223ebe;border-radius:3px}
+.avatar{display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;width:32px;height:32px;border-radius:9px;flex:none;user-select:none}
+.p0{color:#3158c6;background:#e7edff}.p1{color:#ac520f;background:#fff0dd}.p2{color:#087768;background:#d9f5ec}
+.p3{color:#7952c8;background:#eee7ff}.p4{color:#a73569;background:#fbe5f0}.p5{color:#316782;background:#e1f1fa}.p6{color:#b44131;background:#ffe5e1}
+.row-tools{display:flex;align-items:center;justify-content:flex-end;margin-right:-8px;gap:8px}
+.action{display:inline-flex;align-items:center;justify-content:center}
+.action svg.icon{width:18px;height:18px}
+.action.copied{color:#098158;background:#e5f8f1}
+.pager{min-height:67px;gap:15px;padding:12px 24px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.pager .cluster{gap:8px}
+.next{height:34px;min-width:35px;padding:0 10px;color:var(--ink);font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:8px}
+.next svg.icon{width:15px;height:15px;stroke-width:2}
+.next:not(:disabled):hover{color:var(--blue);background:var(--pale);border-color:#c8d2ff}
+footer{color:var(--subtle);text-align:center;line-height:1.5;margin:23px 0 40px;font-size:13px}
+.state{text-align:center;padding:48px 20px 52px;line-height:1.5}
+.state .symbol{margin:auto auto 12px;height:50px;width:50px;display:grid;place-items:center;color:var(--blue);background:var(--pale);border-radius:50%}
+.state .symbol svg{width:24px;height:24px}
+.state p{font-size:15px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.state h3{font-size:19px;font-weight:800;letter-spacing:-.4px}
+.link-btn{margin-top:18px;color:var(--deep);font-weight:700;font-size:15px}
+.dialog{width:min(460px,100% - 32px);max-height:calc(100svh - 40px);padding:26px;border:0;border-radius:20px;box-shadow:0 22px 70px #10163130;color:var(--ink)}
+.dialog::backdrop{background:#131c3861;backdrop-filter:blur(4px)}
+.modal-head{margin-bottom:12px}
+.dialog p{font-size:15px;line-height:1.55;color:var(--muted)}
+.dialog dl{margin:18px 0 16px;background:#f5f7fb;border-radius:14px;padding:8px 16px}
+.dialog dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;font-size:14px}
+.dialog dl>div+div{border-top:1px solid #e2e7ef}
+dt{color:var(--muted)}
+dd{font-weight:700;font-variant-numeric:tabular-nums}
+.dialog h3{font-size:16px;margin:23px 0 6px}
+.dialog code{font:13px var(--mono);color:var(--deep)}
+#notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:10px;padding:13px 18px;font-size:14px;box-shadow:0 5px 20px #19254524;background:var(--ink);color:white;width:max-content;max-width:90%}
+#notice:empty{display:none}
+@media (max-width:900px){
+ .container{width:calc(100% - 64px)}
+ .world{width:278px;right:-9px;top:10px}
+ .hero{padding-top:42px}
+ h1{font-size:43px}
+ .intro{font-size:16px}
+ .hint{display:none}
+}
+@media (max-width:720px){
+ .container{width:calc(100% - 40px)}
+ .topbar{min-height:64px}
+ .brand{font-size:20px;gap:9px}
+ .brand>svg{height:31px;width:31px}
+ .cluster{gap:13px}
+ .hero{padding-top:34px}
+ h1{font-size:36px;letter-spacing:-1.4px}
+ .world{width:188px;right:-8px;top:3px;height:126px}
+ .intro{font-size:15px;max-width:62%;margin-top:9px}
+ .search{height:61px;padding:7px 7px 7px 15px;margin-top:21px;gap:11px;border-radius:13px}
+ .search input{font-size:16px}
+ .search>.icon{width:21px;height:21px}
+ .primary{padding:0 18px;border-radius:8px;font-size:15px}
+ .primary svg.icon{display:none}
+ .controls{margin-top:14px}
+ .mode span{padding:0 12px;font-size:13px;min-height:34px}
+ .results{margin-top:31px}
+ .query-line{gap:9px}
+ .meta{gap:11px;margin-bottom:12px}
+ h2{font-size:21px}
+ .tools{gap:7px}
+ th,td{padding:0 16px}
+ col.rank{width:17%}col.actions{width:105px}
+ .domain-link{gap:10px}
+ .hostname{font-size:15px}
+ .row-tools{gap:3px}
+ .pager{padding:12px 16px}
+}
+@media(max-width:545px){
+ .info span,.divider{display:none}
+ .info{border-radius:50%;width:32px}
+ .info svg.icon{width:21px;height:21px}
+ .offline{font-size:13px;gap:7px}
+ .brand{font-size:19px}
+ .topbar .cluster{gap:9px}
+ .hero{padding-top:30px}
+ h1{font-size:clamp(27px,7.2vw,35px);letter-spacing:-1.1px}
+ .intro{font-size:14px;line-height:1.45;max-width:66%}
+ .world{width:35%;right:-5px;top:10px;height:114px}
+ .search{gap:7px;padding-left:12px;height:57px}
+ .search>.icon{width:19px;height:19px}
+ .primary{padding:0 14px;font-size:14px}
+ .clear{width:26px}
+ .mode span{font-size:13px;padding:0 10px}
+ .mode input:checked+span svg{display:none}
+ .chips{gap:5px}
+ .meta{align-items:flex-start}
+ .query-line{width:100%;justify-content:space-between;gap:6px}
+ .tools{width:100%;justify-content:space-between}
+ .select select{font-size:13px;height:35px}
+ .data{border-radius:12px}
+ col.rank{width:74px}col.actions{width:91px}
+ th,td{padding:0 10px}
+ th{font-size:10px;letter-spacing:1px;height:40px}
+ th:first-child,td:first-child{padding-left:14px;padding-right:0}
+ td{height:56px}
+ th:last-child{padding-right:14px}
+ td:first-child{font-size:12px}
+ .domain-link{gap:8px}
+ .hostname{font-size:14px}
+ .avatar{width:26px;height:26px;font-size:13px;border-radius:7px}
+ .row-tools{margin-right:-4px;gap:0}
+ .action{width:36px;height:40px}
+ .action svg.icon{width:17px;height:17px}
+ .pager{font-size:12px;padding:11px 13px;min-height:60px;gap:7px}
+ .next span{display:none}
+ .dialog{padding:20px}
+}
+@media(max-width:395px){
+ .container{width:calc(100% - 28px)}
+ .mode span{padding:0 8px;font-size:12px}
+ .avatar{display:none}
+ col.rank{width:72px}col.actions{width:84px}
+ td:nth-child(2),th:nth-child(2){padding-inline:6px}
+ .brand{font-size:18px}
+ .search input::placeholder{font-size:14px}
+ .topbar .cluster{gap:5px}
+ .intro{max-width:65%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 16v-5m0-3.3v.3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="7.4"/><path d="m16 16 5.4 5.4"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-tick" viewBox="0 0 24 24"><path d="m4 12 5.5 5.5L20 6.8"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4m6 12V4m-4 12 4 4 4-4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.3" y="8.3" width="12" height="12.5" rx="2.6"/><path d="M15.5 5.4v-.1A2.3 2.3 0 0 0 13.2 3h-8A2.3 2.3 0 0 0 3 5.3v8a2.3 2.3 0 0 0 2.3 2.3h.1"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M10 4H5.7A2.7 2.7 0 0 0 3 6.7v10.6A2.7 2.7 0 0 0 5.7 20h11A2.3 2.3 0 0 0 19 17.7v-4.3M14.5 3H21v6.5M21 3 10.5 13.5"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.2"/><path d="M12 13.5 15 10M9 2h6M12 2v3m6.2 2.7 1.9-1.9"/></symbol>
+</defs>
+</svg>
+<header>
+ <div class="container topbar">
+  <div class="brand">
+   <svg viewBox="0 0 40 40" aria-hidden="true">
+    <rect width="40" height="40" rx="12" fill="#3855e5"/>
+    <g transform="rotate(18 20 20)" fill="none" stroke="white" stroke-width="1.75">
+     <circle cx="20" cy="20" r="12.3"/><ellipse cx="20" cy="20" rx="5.3" ry="12.3"/><path d="M8 20h24M10 13.2Q20 17 30 13.2M10 26.8Q20 23 30 26.8"/>
+    </g>
+    <circle cx="30" cy="11.5" r="4.3" fill="#ffae54" stroke="#3855e5" stroke-width="1.5"/>
+   </svg>
+   Domain Atlas
+  </div>
+  <div class="cluster">
+   <span class="offline"><span class="light init" id="light"></span><span id="status" role="status">Loading</span></span>
+   <span class="divider" aria-hidden="true"></span>
+   <button type="button" class="info" id="details" aria-label="Index details" aria-haspopup="dialog">
+    <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Index details</span>
+   </button>
+  </div>
+ </div>
+</header>
+<main class="container">
+ <section class="hero" aria-labelledby="title">
+  <svg class="world" viewBox="0 0 360 200" fill="none" aria-hidden="true">
+   <defs>
+    <linearGradient id="ocean" x1="-.1" y1=".2" x2=".9" y2=".85"><stop stop-color="#f4f6ff"/><stop offset="1" stop-color="#c2d1ff"/></linearGradient>
+    <pattern id="land" width="4.5" height="4.5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.34" fill="#667fe9"/></pattern>
+    <clipPath id="earth"><circle r="89"/></clipPath>
+    <path id="spark" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/>
+   </defs>
+   <path d="M30 134C22 107 119 55 214 55S357 84 334 104" stroke="#98aafc" stroke-width="1.2" stroke-dasharray="4 5"/>
+   <path d="M49 67Q104 36 189 71Q329 133 319 170" stroke="#a8b7fd" stroke-width="1.2"/>
+   <g transform="translate(193 115) rotate(17)">
+    <circle r="89" fill="url(#ocean)" stroke="#839af2" stroke-width="1.5"/>
+    <g clip-path="url(#earth)">
+     <g stroke="#97aaf5" stroke-width=".95">
+      <path d="M0 -89V89 M-94 0Q0 27 94 0M-91 -24Q0 3 91 -24M-82 -46Q0 -25 82 -46M-66 -65Q0 -50 66 -65M-90 21Q0 54 90 21M-80 43Q0 73 80 43M-68 62Q0 91 68 62"/>
+      <ellipse rx="27" ry="89"/><ellipse rx="51" ry="89"/><ellipse rx="72" ry="89"/><ellipse rx="84" ry="89"/>
+     </g>
+     <path fill="url(#land)" d="M-86-43l17-14 10 2 7-11 30-15 14 4 4 5-8 3-4 14-6 3-3 10-8-2-8 6-1 4-5 3 4 7 7-3 9-10 7 3-2 6-11 5 4 3 2 4-11 5-2 9-9 5-2 6-8 1-4 7 11 2 4-1 4 7 10-5 13 4 3 5 10 3 9 10-4 9-11 10-3 10-14 12-1 11-9 6-1-17 3-22-8-6-4-18-13-9-19-9-9-18-3-23zm78-38 18-6 19 5 3 7-15 9-8 14H2l-4-13 4-6-9-4zm55 12 16 2 22 22 8 15-5 3-10-4-3 3 3 8-12 2-8-7-9 3-8-5-7 2-4-6 6-11 6-1 2-8-5 2-1-6zm-2 48 24 3 4 6 7-1 11 14-1 11-7 4-6-6-2 13 8 9-9 15-8 18-17 7-2-19-6-6v-16l-9-7-15 1-10-10 1-12 16-19z"/>
+    </g>
+   </g>
+   <path d="M50 67C-31 132 175 205 315 137" stroke="#8ea1f6" stroke-width="1.25" stroke-dasharray="4 5"/>
+   <path d="M30 134C48 194 331 141 334 88" stroke="#627df4" stroke-width="1.75"/>
+   <g fill="#405de2"><circle cx="30" cy="134" r="3.7"/><circle cx="334" cy="88" r="3.5"/><use href="#spark" transform="translate(304 39)"/><use href="#spark" transform="translate(93 44) scale(.72)"/></g>
+   <circle cx="110" cy="87" r="6" stroke="#fff" stroke-width="2.5" fill="#4863e7"/>
+   <circle cx="189" cy="153" r="5.9" stroke="#fff" stroke-width="2" fill="#ff903d"/>
+   <circle cx="55" cy="89" r="3.2" fill="#ff9c51"/>
+   <circle cx="240" cy="16" r="2.7" fill="#9daffc"/>
+   <use href="#spark" transform="translate(318 149) scale(.8)" fill="#ff994e"/>
+   <path d="m258 65 48 19-21 6-10 22z" fill="#2e4bce" stroke="#2e4bce" stroke-width="4.5" stroke-linejoin="round"/>
+   <path d="m254 60 48 19-21 6-10 22z" fill="#ff9548" stroke="white" stroke-width="3.8" stroke-linejoin="round"/>
+  </svg>
+  <h1 id="title">Explore domains<span>.</span></h1>
+  <p class="intro">Search <b id="count">1,000,000</b> websites ranked by Tranco.</p>
+  <form id="searchForm" class="search" role="search" autocomplete="off">
+   <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+   <input id="q" type="text" aria-label="Search domains or ranks" maxlength="8192" autocapitalize="none" spellcheck="false" placeholder="Enter a domain, paste a URL, or try #25" enterkeyhint="search">
+   <button id="clear" class="clear" type="button" aria-label="Clear search" title="Clear search (Esc)" hidden><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button>
+   <button class="primary" type="submit" id="submit" disabled>Search <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  </form>
+  <div class="controls">
+   <fieldset class="chips">
+    <legend class="sr">Match type</legend>
+    <label class="mode"><input name="match" type="radio" value="0" checked><span><svg class="icon" aria-hidden="true"><use href="#i-tick"/></svg>Starts with</span></label>
+    <label class="mode"><input name="match" type="radio" value="1"><span><svg class="icon" aria-hidden="true"><use href="#i-tick"/></svg>Exact match</span></label>
+    <label class="mode"><input name="match" type="radio" value="2"><span><svg class="icon" aria-hidden="true"><use href="#i-tick"/></svg>Contains</span></label>
+    <label class="mode"><input name="match" type="radio" value="3"><span><svg class="icon" aria-hidden="true"><use href="#i-tick"/></svg>Rank</span></label>
+   </fieldset>
+   <span class="hint">Press <kbd>/</kbd> to focus search</span>
+  </div>
+ </section>
+ <section id="results" class="results" aria-labelledby="heading" aria-busy="true">
+  <div class="meta">
+   <div class="query-line">
+    <h2 id="heading">Top domains</h2>
+    <span class="timing" title="Time inside the Rust search function" hidden id="clock"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span id="latency"></span></span>
+   </div>
+   <div class="tools">
+    <label class="select sort">
+     <svg class="icon first" aria-hidden="true"><use href="#i-sort"/></svg>
+     <select id="sort" aria-label="Sort results"><option value="0">Popularity</option><option value="1">A to Z</option></select>
+     <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+    </label>
+    <label class="select">
+     <select id="limit" aria-label="Rows per page"><option value="10">10 rows</option><option value="25">25 rows</option><option value="50">50 rows</option><option value="100">100 rows</option></select>
+     <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+    </label>
+   </div>
+  </div>
+  <div class="data">
+   <div class="state" id="state">
+    <div class="symbol"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></div>
+    <h3 id="stateTitle">Opening the index…</h3>
+    <p id="stateText">Reading the local copy of the Tranco list.</p>
+    <button class="link-btn" type="button" id="reset" hidden>Clear search</button>
+    <noscript>Enable scripting in your browser to run this offline page.</noscript>
+   </div>
+   <table id="table" hidden>
+    <caption class="sr">Ranked domain search results</caption>
+    <colgroup><col class="rank"><col><col class="actions"></colgroup>
+    <thead><tr><th scope="col">Rank</th><th scope="col">Domain</th><th scope="col">Actions</th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+   <div class="pager" id="pager" hidden>
+    <div id="range"></div>
+    <div class="cluster">
+     <button class="next" id="prev" type="button" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg><span>Previous</span></button>
+     <button class="next" id="next" type="button" aria-label="Next page"><span>Next</span><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <div id="announce" class="sr" aria-live="polite" aria-atomic="true"></div>
+ </section>
+ <footer>Tranco Top 1M &nbsp;·&nbsp; Searches stay on this device</footer>
+</main>
+<dialog id="info" class="dialog" aria-labelledby="infoLabel">
+ <div class="modal-head"><h2 id="infoLabel">Index details</h2><button type="button" class="close" id="closeInfo" aria-label="Close details" autofocus><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button></div>
+ <p>This file contains a snapshot of the Tranco list. Rank 1 is the most popular domain. Only opening a website needs a network connection.</p>
+ <dl>
+  <div><dt>Ranked domains</dt><dd id="statCount">Loading…</dd></div>
+  <div><dt>Compressed index</dt><dd id="statIndex">—</dd></div>
+  <div><dt>Search data in memory</dt><dd id="statData">—</dd></div>
+  <div><dt>WebAssembly memory</dt><dd id="statMemory">—</dd></div>
+  <div><dt>Last search</dt><dd id="statTime">—</dd></div>
+ </dl>
+ <p>Rust runs locally in WebAssembly. Its memory includes the search data and is capped below 10 MB. The browser uses additional RAM. Timing excludes page loading and drawing results.</p>
+ <h3>Try a search</h3>
+ <p>Use <code>goo*</code> for prefixes, <code>*pedia*</code> for text anywhere, or <code>#25</code> for a rank. Paste a URL to search its hostname. Subdomains stay distinct.</p>
+</dialog>
+<div id="notice" role="status"></div>
+<template id="row">
+ <tr>
+  <td class="position"></td>
+  <td><a class="domain-link" target="_blank" rel="noopener noreferrer nofollow"><span aria-hidden="true" class="avatar"></span><span class="hostname"></span></a></td>
+  <td>
+   <div class="row-tools">
+    <button class="action copy" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+    <a class="action external" target="_blank" rel="noopener noreferrer nofollow"><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>
+   </div>
+  </td>
+ </tr>
+</template>
+<script id="engine" type="application/wasm">@@WASM@@</script>
+@@DATA@@
+<script>
+'use strict';
+// This bridge runs in an isolated worker. Rust performs all lookups and sorting.
+function engineBridge(send) {
+ let engine, file, cursor = 0;
+ const encoder = new TextEncoder(), decoder = new TextDecoder();
+ function decode(text, target) {
+  if (target.setFromBase64) return target.setFromBase64(text).written;
+  const binary = atob(text);
+  for (let i=0; i<binary.length; i++) target[i] = binary.charCodeAt(i);
+  return binary.length;
+ }
+ return async message => {
+  try {
+   if (message.kind === 'boot') {
+    const bytes = new Uint8Array(Math.floor(message.module.length/4)*3);
+    const n = decode(message.module, bytes);
+    const wasm = await WebAssembly.instantiate(bytes.subarray(0,n));
+    engine = wasm.instance.exports;
+    const offset = engine.allocate(message.size);
+    if (!offset) throw new Error('Unexpected index size');
+    file = new Uint8Array(engine.memory.buffer,offset,message.size);
+    send({kind:'more'});
+   } else if (message.kind === 'block') {
+    cursor += decode(message.text,file.subarray(cursor));
+    if (cursor < file.length) {
+     send({kind:'more'});
+     return;
+    }
+    if (cursor !== file.length) throw new Error('Unexpected index length');
+    file = null;
+    const count = engine.open_index();
+    if (!count) throw new Error('The index did not pass verification');
+    send({kind:'ready', count, payload:cursor+engine.directory_size(), memory:engine.memory.buffer.byteLength});
+   } else if (message.kind === 'search') {
+    const bytes = encoder.encode(message.text);
+    if (bytes.length <= 8192) new Uint8Array(engine.memory.buffer,engine.query_buffer(),8192).set(bytes);
+    const start = performance.now();
+    const len = engine.query(bytes.length,message.mode,message.alpha,message.offset,message.after,message.limit);
+    const elapsed = performance.now() - start;
+    const body = decoder.decode(new Uint8Array(engine.memory.buffer,engine.response_buffer(),len));
+    send({kind:'answer', id:message.id,body,elapsed,memory:engine.memory.buffer.byteLength});
+   }
+  } catch(error) {
+   send({kind:'error', detail:String(error.message || error)});
+  }
+ };
+}
+
+const el = id=>document.getElementById(id);
+const q = el('q'), statusText=el('status'), modeInputs=Array.from(document.querySelectorAll('input[name="match"]'));
+const integer = new Intl.NumberFormat('en-US');
+const number=n=>integer.format(n);
+const megabytes=n=>(n/1e6).toFixed(2)+' MB';
+const size=@@BYTES@@;
+let ready=false, revision=0, timer, noticeTimer, current, pending=false, pageTurns=false;
+let chosenMode=0;
+let cursors=[0], after=0, total=0, worker, channel, workerUrl;
+function updateInput() {
+ const short=matchMedia('(max-width:545px)').matches;
+ const mode=modeInputs.findIndex(r=>r.checked);
+ q.placeholder=(short?['Domain, URL or #rank','Domain or URL','Part of a domain','Enter a rank']:
+    ['Enter a domain, paste a URL, or try #25','Enter a full domain or paste a URL','Enter part of a domain, like pedia','Enter a popularity rank, like 25'])[mode];
+ q.inputMode=mode===3?'numeric':'text';
+ el('clear').hidden=!q.value;
+}
+function showState(title,detail,retry=false) {
+ el('table').hidden=el('pager').hidden=true;
+ el('state').hidden=false;
+ el('rows').replaceChildren();
+ el('stateTitle').textContent=title;
+ el('stateText').textContent=detail;
+ el('reset').hidden=!retry;
+ el('announce').textContent=title+' '+detail;
+}
+function failure(detail) {
+ ready=false;
+ el('light').className='light bad';
+ statusText.textContent='Unavailable';
+ el('submit').disabled=true;
+ el('results').setAttribute('aria-busy','false');
+ el('clock').hidden=true;
+ showState('Could not open the search index','Try this file in a recent browser with WebAssembly enabled. '+detail);
+}
+function dispatch(reset=true,delay=0) {
+ clearTimeout(timer);
+ if (reset) { cursors=[0]; after=0; pageTurns=false; }
+ updateInput();
+ const id=++revision;
+ if (!ready) return;
+ el('results').setAttribute('aria-busy','true');
+ el('prev').disabled=el('next').disabled=true;
+ pending=true;
+ const limit=Number(el('limit').value);
+ current={kind:'search',id,text:q.value,mode:chosenMode,
+    alpha:el('sort').value==='1',offset:(cursors.length-1)*limit,after:cursors[cursors.length-1],limit};
+ if (delay) timer=setTimeout(()=>channel(current),delay);
+ else channel(current);
+}
+function resetAll() {
+ q.value='';
+ chosenMode=0;
+ modeInputs[0].checked=true;
+ el('sort').value='0';
+ dispatch();
+ q.focus();
+}
+function highlight(node,name,fragment) {
+ if(!fragment) { node.textContent=name;return; }
+ const pos=name.indexOf(fragment);
+ if(pos===-1) {node.textContent=name;return;}
+ const mark=document.createElement('mark');
+ mark.textContent=fragment;
+ node.append(name.slice(0,pos),mark,name.slice(pos+fragment.length));
+}
+function notice(message) {
+ clearTimeout(noticeTimer);
+ el('notice').textContent=message;
+ noticeTimer=setTimeout(()=>el('notice').textContent='',2100);
+}
+async function copyName(button,name) {
+ let success=false;
+ try { await navigator.clipboard.writeText(name);success=true; }
+ catch {
+  const field=document.createElement('textarea');
+  field.value=name;
+  field.className='sr';
+  document.body.append(field);
+  field.select();
+  try { success=document.execCommand('copy'); } catch {}
+  field.remove();
+  button.focus({preventScroll:true});
+ }
+ if(success){
+  button.classList.add('copied');
+  button.querySelector('use').setAttribute('href','#i-tick');
+  notice('Copied '+name);
+  setTimeout(()=>{
+   button.classList.remove('copied');
+   button.querySelector('use').setAttribute('href','#i-copy');
+  },1450);
+ } else notice('Select the domain name to copy it.');
+}
+function addRow(parent,rank,name,fragment) {
+ const row=el('row').content.cloneNode(true);
+ row.querySelector('.position').textContent=number(rank);
+ const avatar=row.querySelector('.avatar');
+ avatar.textContent=name[0].toUpperCase();
+ avatar.classList.add('p'+((rank-1)%7));
+ highlight(row.querySelector('.hostname'),name,fragment);
+ for(const link of row.querySelectorAll('a')) {
+  link.href='https://'+name+'/';
+  link.title='Open '+name+' in a new tab';
+  link.setAttribute('aria-label',link.title);
+ }
+ const copy=row.querySelector('.copy');
+ copy.title='Copy '+name;
+ copy.setAttribute('aria-label',copy.title);
+ copy.addEventListener('click',()=>copyName(copy,name));
+ parent.append(row);
+}
+function render(message) {
+ if (message.id!==revision) return;
+ pending=false;
+ el('results').setAttribute('aria-busy','false');
+ const lines=message.body.trimEnd().split('\n');
+ const [n,m,fragment='']=lines.shift().split('\t');
+ const error=n==='error';
+ const time=message.elapsed<0.1?'<0.1 ms':message.elapsed.toFixed(2)+' ms';
+ el('clock').hidden=error;
+ el('latency').textContent=time;
+ el('statTime').textContent=error?'—':time;
+ el('statMemory').textContent=megabytes(message.memory);
+ total=error?0:Number(n);
+ const kind=Number(m);
+ // A shorthand query can select a temporary match type.
+ modeInputs[error?chosenMode:kind].checked=true;
+ updateInput();
+ const one=Boolean(fragment)&&(kind===1||kind===3);
+ el('sort').disabled=el('limit').disabled=one;
+ const baseTitle=current.alpha?'All domains':'Top domains';
+ el('heading').textContent=error?'Search results':fragment?number(total)+(total===1?' match':' matches'):baseTitle;
+ if (error) {showState('Check your search',m,true);return;}
+ if (!lines.length) {
+  showState('No matching domains',kind===1?'Check the spelling or switch to “Contains” to search part of the name.':'Try a shorter name or a different match type.',true);
+  return;
+ }
+ const rows=document.createDocumentFragment();
+ for(const line of lines){
+  const [rank,name]=line.split('\t');
+  after=Number(rank);
+  addRow(rows,after,name,kind===3?'':fragment);
+ }
+ el('rows').replaceChildren(rows);
+ el('state').hidden=true;
+ el('table').hidden=false;
+ const start=current.offset, end=start+lines.length;
+ el('range').textContent=number(start+1)+'–'+number(end)+' of '+number(total);
+ el('announce').textContent=number(total)+' matches. Showing '+el('range').textContent+'.';
+ el('pager').hidden=total<=current.limit;
+ el('prev').disabled=start===0;
+ el('next').disabled=end>=total;
+ if(pageTurns){
+  pageTurns=false;
+  if(el('results').getBoundingClientRect().top<0)el('results').scrollIntoView({block:'start'});
+ }
+}
+function receive(message) {
+ if (message.kind==='more'){
+  el('engine')?.remove();
+  const node=document.querySelector('script.block');
+  if (!node) { failure('The embedded index is incomplete.');return; }
+  const text=node.textContent;
+  node.remove();
+  channel({kind:'block',text});
+ }else if(message.kind==='ready'){
+  ready=true;
+  el('count').textContent=el('statCount').textContent=number(message.count);
+  el('statData').textContent=megabytes(message.payload);
+  el('statMemory').textContent=megabytes(message.memory);
+  statusText.textContent='Offline ready';
+  el('light').className='light';
+  el('submit').disabled=false;
+  dispatch();
+ }else if(message.kind==='answer') render(message);
+ else if(message.kind==='error') failure(message.detail);
+}
+function boot() {
+ const bootMessage={kind:'boot',module:el('engine').textContent,size};
+ const fallback=()=>{
+  const handle=engineBridge(data=>setTimeout(()=>receive(data),0));
+  channel=message=>setTimeout(()=>handle(message),0);
+  channel(bootMessage);
+ };
+ try {
+  const source='const run=('+engineBridge.toString()+')(data=>postMessage(data));self.onmessage=e=>run(e.data);';
+  workerUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  worker=new Worker(workerUrl);
+  worker.onmessage=event=>{
+   if(workerUrl){URL.revokeObjectURL(workerUrl);workerUrl=null;}
+   receive(event.data);
+  };
+  worker.onerror=event=>{
+   event.preventDefault();
+   worker.terminate();
+   if(workerUrl) URL.revokeObjectURL(workerUrl);
+   if(el('engine')) fallback(); else failure('Please reload the file.');
+  };
+  channel=message=>worker.postMessage(message);
+  channel(bootMessage);
+ }catch{fallback();}
+}
+el('statIndex').textContent=megabytes(size);
+el('details').onclick=()=>el('info').showModal();
+el('closeInfo').onclick=()=>el('info').close();
+el('info').addEventListener('click',event=>{
+ if(event.target!==el('info'))return;
+ const b=el('info').getBoundingClientRect();
+ if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)el('info').close();
+});
+el('searchForm').onsubmit=event=>{event.preventDefault();dispatch();};
+el('clear').onclick=()=>{q.value='';dispatch();q.focus();};
+el('reset').onclick=resetAll;
+q.addEventListener('input',event=>{if(!event.isComposing)dispatch(true,135);});
+q.addEventListener('compositionend',()=>dispatch(true,135));
+for(const option of modeInputs)option.addEventListener('change',()=>{
+ chosenMode=Number(option.value);
+ if(option.value==='3'&&!/^#?[\d,]+$/.test(q.value.trim()))q.value='';
+ if(option.value!=='3'&&q.value.startsWith('#'))q.value='';
+ if(q.value.endsWith('*'))q.value=q.value.replace(/^\*+|\*+$/g,'');
+ dispatch();
+ if (!option.matches(':focus-visible')) q.focus({preventScroll:true});
+});
+el('sort').onchange=el('limit').onchange=()=>dispatch();
+el('prev').onclick=()=>{if(!pending&&cursors.length>1){cursors.pop();pageTurns=true;dispatch(false);}};
+el('next').onclick=()=>{if(!pending&&current.offset+current.limit<total){cursors.push(after);pageTurns=true;dispatch(false);}};
+document.addEventListener('keydown',event=>{
+ if(el('info').open||event.metaKey||event.ctrlKey||event.altKey)return;
+ if(event.key==='/'&&document.activeElement!==q&&event.target.tagName!=='SELECT'){
+  event.preventDefault();q.focus();q.select();
+ }else if(event.key==='Escape'&&document.activeElement===q){
+  if(q.value){q.value='';dispatch();}else q.blur();
+ }
+});
+window.addEventListener('resize',updateInput);
+updateInput();
+boot();
+</script>
+</body>
+</html>
