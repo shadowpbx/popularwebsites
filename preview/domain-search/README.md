@@ -104,9 +104,10 @@ cargo build --offline --release --manifest-path web/Cargo.toml --target wasm32-u
   --config "target.wasm32-unknown-unknown.rustflags=['--remap-path-prefix=$(pwd -P)=domain-search']"
 rustc --edition=2021 -O web/bundle.rs -o web/target/bundle
 web/target/bundle web/target/wasm32-unknown-unknown/release/domain_atlas.wasm ../top-1m.idx ../domains.html
+web/target/bundle web/target/wasm32-unknown-unknown/release/domain_atlas.wasm ../compact.idx ../domains-compact.html
 ```
 
-The source template lives in `web/page.html`. The Rust bundler embeds the engine and index into the final file. The ready-to-open file is `../domains.html`.
+The Rust bundler embeds the engine and each index in the `web/page.html` template. The seven-record index produces [Faster search](../domains.html) and the nine-record index produces [Lower RAM](../domains-compact.html). Keep both pages in `preview/` beside the [Original](../../domains.html) page for offline switching.
 
 ### Index format
 

@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
-<title>Domain Atlas · Offline search</title>
+<title>Domain Atlas · Faster search</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' rx='9' fill='%233f54e9'/%3E%3Cpath fill='white' d='M5 24 15 6h3l9 18h-6l-5-10-5 10z'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -38,6 +38,15 @@ header{background:var(--white);border-bottom:1px solid var(--line)}
 .topbar{min-height:74px}
 .brand{gap:11px;font-weight:900;font-size:22px;letter-spacing:-.8px}
 .brand>svg{width:35px;height:35px}
+.versions{display:flex;align-self:stretch;gap:6px}
+.version{display:flex;align-items:center;justify-content:center;gap:9px;position:relative;padding:10px 13px;color:#47546c;font-size:14px;font-weight:700;line-height:1.35}
+.version small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.version svg.icon{width:19px;height:19px}
+.version[href]:hover{color:var(--deep);background:#f6f8ff}
+.version[aria-current]{color:var(--deep);background:linear-gradient(#fff,#f1f4ff)}
+.version[aria-current] small{color:#465ea8}
+.version[aria-current]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;border-radius:3px 3px 0 0;background:var(--blue)}
+.version:focus-visible{outline-offset:-4px}
 .cluster{gap:20px}
 .offline{gap:9px;font-size:14px;font-weight:600;color:#455168}
 .light{width:8px;height:8px;background:#17a16b;border-radius:50%;box-shadow:0 0 0 4px #e3f7ef}
@@ -123,15 +132,26 @@ footer{color:var(--subtle);text-align:center;line-height:1.5;margin:23px 0 40px;
 .dialog::backdrop{background:#131c3861;backdrop-filter:blur(4px)}
 .modal-head{margin-bottom:12px}
 .dialog p{font-size:15px;line-height:1.55;color:var(--muted)}
-.dialog dl{margin:18px 0 16px;background:#f5f7fb;border-radius:14px;padding:8px 16px}
-.dialog dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;font-size:14px}
+.dialog dl{margin:15px 0;background:#f5f7fb;border-radius:14px;padding:5px 16px}
+.dialog dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;font-size:14px}
 .dialog dl>div+div{border-top:1px solid #e2e7ef}
 dt{color:var(--muted)}
 dd{font-weight:700;font-variant-numeric:tabular-nums}
-.dialog h3{font-size:16px;margin:23px 0 6px}
+.dialog h3{font-size:16px;margin:17px 0 4px}
 .dialog code{font:13px var(--mono);color:var(--deep)}
 #notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:10px;padding:13px 18px;font-size:14px;box-shadow:0 5px 20px #19254524;background:var(--ink);color:white;width:max-content;max-width:90%}
 #notice:empty{display:none}
+@media(max-width:1050px){
+ .version{padding-inline:10px;gap:7px}
+ .version small span{display:none}
+}
+@media(max-width:930px){
+ .topbar{flex-wrap:wrap}
+ .topbar .brand,.topbar>.cluster{min-height:61px}
+ .versions{order:1;width:100%;border-top:1px solid #edf0f6}
+ .version{flex:1;padding:10px 4px}
+ .version small span{display:inline}
+}
 @media (max-width:900px){
  .container{width:calc(100% - 64px)}
  .world{width:278px;right:-9px;top:10px}
@@ -170,6 +190,11 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
  .pager{padding:12px 16px}
 }
 @media(max-width:545px){
+ .topbar .brand,.topbar>.cluster{min-height:55px}
+ .versions{gap:0}
+ .version{font-size:13px;text-align:center;padding:9px 0}
+ .version svg.icon,.version small span{display:none}
+ .version small{font-size:11.5px}
  .info span,.divider{display:none}
  .info{border-radius:50%;width:32px}
  .info svg.icon{width:21px;height:21px}
@@ -238,6 +263,9 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.3" y="8.3" width="12" height="12.5" rx="2.6"/><path d="M15.5 5.4v-.1A2.3 2.3 0 0 0 13.2 3h-8A2.3 2.3 0 0 0 3 5.3v8a2.3 2.3 0 0 0 2.3 2.3h.1"/></symbol>
 <symbol id="i-open" viewBox="0 0 24 24"><path d="M10 4H5.7A2.7 2.7 0 0 0 3 6.7v10.6A2.7 2.7 0 0 0 5.7 20h11A2.3 2.3 0 0 0 19 17.7v-4.3M14.5 3H21v6.5M21 3 10.5 13.5"/></symbol>
 <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.2"/><path d="M12 13.5 15 10M9 2h6M12 2v3m6.2 2.7 1.9-1.9"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="i-speed" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+<symbol id="i-memory" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
 </defs>
 </svg>
 <header>
@@ -252,6 +280,20 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
    </svg>
    Domain Atlas
   </div>
+  <nav class="versions" aria-label="Search versions" aria-describedby="versionNote">
+   <a class="version" href="../domains.html" title="Original engine and index">
+    <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+    <span>Original<small>7.73 MB <span>engine </span>RAM</small></span>
+   </a>
+   <a class="version" aria-current="page" title="Optimized engine with smaller blocks for faster lookups">
+    <svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg>
+    <span>Faster search<small>7.54 MB <span>engine </span>RAM</small></span>
+   </a>
+   <a class="version" href="domains-compact.html" title="Optimized engine with the original index for the lowest memory use">
+    <svg class="icon" aria-hidden="true"><use href="#i-memory"/></svg>
+    <span>Lower RAM<small>7.41 MB <span>engine </span>RAM</small></span>
+   </a>
+  </nav>
   <div class="cluster">
    <span class="offline"><span class="light init" id="light"></span><span id="status" role="status">Loading</span></span>
    <span class="divider" aria-hidden="true"></span>
@@ -294,7 +336,7 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
    <path d="m254 60 48 19-21 6-10 22z" fill="#ff9548" stroke="white" stroke-width="3.8" stroke-linejoin="round"/>
   </svg>
   <h1 id="title">Explore domains<span>.</span></h1>
-  <p class="intro">Search <b id="count">1,000,000</b> websites ranked by Tranco.</p>
+  <p class="intro">Search <b id="count">1,000,000</b> websites ranked by Tranco. <a class="link-btn" style="white-space:nowrap" href="../google-crux/domains.html#from-tranco" title="Search domain names from the Chrome UX Report">Google CrUX search →</a></p>
   <form id="searchForm" class="search" role="search" autocomplete="off">
    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
    <input id="q" type="text" aria-label="Search domains or ranks" maxlength="8192" autocapitalize="none" spellcheck="false" placeholder="Enter a domain, paste a URL, or try #25" enterkeyhint="search">
@@ -358,7 +400,7 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
 </main>
 <dialog id="info" class="dialog" aria-labelledby="infoLabel">
  <div class="modal-head"><h2 id="infoLabel">Index details</h2><button type="button" class="close" id="closeInfo" aria-label="Close details" autofocus><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button></div>
- <p>This file contains a snapshot of the Tranco list. Rank 1 is the most popular domain. Only opening a website needs a network connection.</p>
+ <p><strong>Faster search</strong> · Smaller blocks let the engine check fewer names per exact lookup.</p>
  <dl>
   <div><dt>Ranked domains</dt><dd id="statCount">Loading…</dd></div>
   <div><dt>Compressed index</dt><dd id="statIndex">—</dd></div>
@@ -366,9 +408,11 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
   <div><dt>WebAssembly memory</dt><dd id="statMemory">—</dd></div>
   <div><dt>Last search</dt><dd id="statTime">—</dd></div>
  </dl>
- <p>Rust runs locally in WebAssembly. Its memory includes the search data and is capped below 10 MB. The browser uses additional RAM. Timing excludes page loading and drawing results.</p>
+ <p id="versionNote">The header shows engine RAM measured in Chrome. Each engine stays below 10 MB. The browser uses extra memory. Timing covers the search alone.</p>
+ <h3>Switch versions</h3>
+ <p>All three use the same Tranco list. Keep the <code>preview</code> folder next to the original <code>domains.html</code> to switch offline.</p>
  <h3>Try a search</h3>
- <p>Use <code>goo*</code> for prefixes, <code>*pedia*</code> for text anywhere, or <code>#25</code> for a rank. Paste a URL to search its hostname. Subdomains stay distinct.</p>
+ <p>Try <code>goo*</code> for a prefix, <code>*pedia*</code> for a fragment, or <code>#1</code> for the most popular domain. Paste a URL to find its hostname.</p>
 </dialog>
 <div id="notice" role="status"></div>
 <template id="row">

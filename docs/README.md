@@ -21,6 +21,10 @@ cd popularwebsites
 4. Use the copy icon for a bare domain. Select the name or external-link icon to open its HTTPS address in a new tab. A ranking is not an endorsement of a site.
 5. Open **Index details** for the dataset size, WebAssembly memory and latest query time. Press `/` to focus the search field or Escape to clear it.
 
+The header highlights the version you’re using. Choose [Original](../domains.html) for the standard engine, [Faster search](../preview/domains.html) for quicker lookups or [Lower RAM](../preview/domains-compact.html) for the smallest engine memory footprint. The RAM figures show WebAssembly memory measured in Chrome. The browser itself uses additional memory.
+
+Each page works on its own. To switch between all three offline, keep both preview pages in a folder named `preview` beside the original `domains.html`.
+
 The page embeds its own index and Rust WebAssembly engine. JavaScript sends queries to the engine and displays the results. There is no server to start and no CSV to select. A change to the index on disk requires a new HTML build.
 
 ### Linux terminal
@@ -98,7 +102,7 @@ The native program meets the **under 10 MB** target on the test machine. Browser
 | Searchable index | 5,782,309 | 5.78 | Native search and HTML packaging |
 | Native executable | 643,800 | 0.64 | Linux application |
 | **Native executable and index** | **6,426,109** | **6.43** | Everything needed to search on Linux |
-| **Standalone HTML** | **7,886,864** | **7.89** | Everything needed to search in a compatible browser |
+| **Standalone HTML** | **7,889,556** | **7.89** | Everything needed to search in a compatible browser |
 | C download helper | 18,008 | 0.02 | Optional list refresh |
 
 The index is **74.5% smaller than the CSV** and **40.3% smaller than the ZIP**. The page is larger than the index because it also contains the interface, the Rust WebAssembly module and a Base64 representation of the index. To minimize disk usage on a second device, copy just the native pair or just the HTML file.

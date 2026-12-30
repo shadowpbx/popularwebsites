@@ -1,0 +1,8 @@
+domains.html binary linguist-generated=true
+domains.idx binary
+data/*.csv.gz binary
+*.rs text eol=lf
+*.md text eol=lf
+web/page.html text eol=lf
+SHA256SUMS text eol=lf
+Makefile text eol=lf

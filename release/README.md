@@ -36,6 +36,8 @@ make web musl
 
 Open `build/domains.html` in a recent browser. Try `goo`, `*pedia*`, or `#25`. The **Index details** dialog reports WebAssembly memory, which excludes the rest of the browser. The native executable is the option tested under a 9,999,999-byte process limit.
 
+The build produces the **Original** page, which works on its own. To enable the header links, put the [two preview pages](../preview/README.md) in a `preview` folder beside the generated `domains.html`.
+
 ## What is included
 
 | Path | Purpose |

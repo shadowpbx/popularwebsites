@@ -6,6 +6,51 @@ use std::{
 };
 const MAP: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+// The preview builds live together one directory below the original.
+const PREVIEW: bool = true;
+
+fn page_template(data: &[u8]) -> String {
+    let current = r#"aria-current="page""#;
+    let original = r#"href="../domains.html""#;
+    let crux_link = if PREVIEW && data[8] == 7 {
+        r#" <a class="link-btn" style="white-space:nowrap" href="../google-crux/domains.html#from-tranco" title="Search domain names from the Chrome UX Report">Google CrUX search →</a>"#
+    } else {
+        ""
+    };
+    let (version, info, links) = if !PREVIEW {
+        (
+            "Original",
+            "The standard search engine and index, kept for comparison.",
+            [
+                current,
+                r#"href="preview/domains.html""#,
+                r#"href="preview/domains-compact.html""#,
+            ],
+        )
+    } else if data[8] == 9 {
+        // In DIX3, byte 8 is the number of names per block. The low-memory
+        // preview pairs the optimized engine with the original index.
+        (
+            "Lower RAM",
+            "This version uses the least memory by pairing the optimized engine with the original index.",
+            [original, r#"href="domains.html""#, current],
+        )
+    } else {
+        (
+            "Faster search",
+            "Smaller blocks let the engine check fewer names per exact lookup.",
+            [original, current, r#"href="domains-compact.html""#],
+        )
+    };
+    include_str!("page.html")
+        .replace("@@VERSION@@", version)
+        .replace("@@VERSION_INFO@@", info)
+        .replace("@@CRUX_LINK@@", crux_link)
+        .replace("@@ORIGINAL_LINK@@", links[0])
+        .replace("@@FAST_LINK@@", links[1])
+        .replace("@@COMPACT_LINK@@", links[2])
+}
+
 fn base64(input: &[u8]) -> String {
     let mut encoded = Vec::with_capacity(input.len().div_ceil(3) * 4);
     for a in input.chunks(3) {
@@ -43,6 +88,7 @@ fn main() -> io::Result<()> {
     let wasm = fs::read(engine)?;
     let data = fs::read(index)?;
     if !wasm.starts_with(b"\0asm")
+        || data.len() < 9
         || !data.starts_with(b"DIX3")
         || output.extension().is_none_or(|v| v != "html")
     {
@@ -50,7 +96,7 @@ fn main() -> io::Result<()> {
             "Expected a WebAssembly module, version 3 index and .html output",
         ));
     }
-    let template = include_str!("page.html")
+    let template = page_template(&data)
         .replace("@@WASM@@", &base64(&wasm))
         .replace("@@BYTES@@", &data.len().to_string());
     let (head, tail) = template

@@ -4,7 +4,9 @@ This directory is separate from [the published release](https://github.com/shado
 
 ## Try the preview
 
-Open [domains.html](domains.html) for the smaller blocks or [domains-compact.html](domains-compact.html) for the lower RAM option. Each HTML file runs independently and includes an index. You can keep just one.
+Open [Faster search](domains.html) for quicker lookups with smaller blocks or [Lower RAM](domains-compact.html) for the smallest engine memory footprint. Each page works independently. To switch versions from the header, keep both files in the `preview` folder beside the [Original](../domains.html) page.
+
+For alphabetical domain search, choose **Google CrUX search** below the heading on the Faster search page. The [CrUX page](../google-crux/domains.html) uses a separate database of 986,818 names from Google’s November 2026 Chrome UX Report. Keep `google-crux/` beside `preview/` for this link. The [CrUX folder](../google-crux/README.md) also works independently.
 
 For native Linux x86-64 search, the only required files are `domains` and one index. Keep `domains` running to avoid loading the list on every query. From this folder, run one of these commands.
 
