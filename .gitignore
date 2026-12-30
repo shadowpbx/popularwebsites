@@ -1,3 +1,32 @@
+# Temporary files and local caches
+tmp/
+.tmp/
+temp/
+.temp/
+.cache/
+*.tmp
+*.tmp.*
+*.temp
+*.part
+*.partial
+*.swp
+*.swo
+*~
+
+# Local index builds and downloads
 .domains-build-*/
 .tranco-*/
 /release/build/
+target/
+
+# Programs, aliases and builds created by the preview benchmarks
+/preview/measure
+/preview/interactive
+/preview/released
+/preview/whole
+/preview/s7.idx
+/preview/target-original/
+/preview/target-preview/
+/preview/releasePairs
+/preview/packedPairs
+/preview/benchmarks/summary

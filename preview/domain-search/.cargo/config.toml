@@ -1,0 +1,7 @@
+# Keep locally rebuilt Linux binaries within the same memory budget.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.wasm32-unknown-unknown]
+# 128 KiB stack, at most 152 pages (9,961,472 bytes) of linear memory.
+rustflags = ["-C", "link-arg=-zstack-size=131072", "-C", "link-arg=--max-memory=9961472"]

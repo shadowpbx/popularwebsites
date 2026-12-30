@@ -7,6 +7,7 @@ Search **1,000,000 ranked domains offline** from [Tranco list 797ZX](https://tra
 | Try it in a browser | Save [domains.html](https://github.com/shadowpbx/popularwebsites/raw/refs/heads/main/domains.html) and open the file locally. It includes the complete snapshot. |
 | Search under a 10 MB RAM budget | Keep [domains](domains) and [top-1m.idx](top-1m.idx) together on x86-64 Linux and run `./domains`. |
 | Understand the results, speed and memory | Read the [usage guide and measurements](docs/README.md). |
+| Compare the faster and lower-RAM previews | See [preview/](preview/README.md) for both offline pages, the Rust code and the benchmark results. |
 | Build from a clean source package | Copy [release/](release/) and follow its [build instructions](release/README.md). |
 
 ## Quick start

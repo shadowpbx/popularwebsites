@@ -15,3 +15,7 @@ top-1m.idx binary
 /domains binary
 /download-tranco binary
 /domains.html binary linguist-generated=true
+/preview/domains binary
+/preview/domains*.html binary linguist-generated=true
+/preview/benchmarks/*.csv text eol=lf
+/preview/benchmarks/browser.txt text eol=lf
