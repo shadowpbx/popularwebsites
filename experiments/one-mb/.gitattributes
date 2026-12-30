@@ -1,0 +1,4 @@
+domains*.html binary linguist-generated=true
+domains.cdx binary
+search.wasm binary
+*.h text eol=lf

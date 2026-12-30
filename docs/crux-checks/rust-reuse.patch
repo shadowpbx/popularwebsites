@@ -1,0 +1,45 @@
+--- index.rs
++++ index.rs
+@@ -211,2 +211,6 @@
+     fn lower(&self, target: &[u8]) -> usize {
++        self.seek(target, false).0
++    }
++
++    fn seek(&self, target: &[u8], exact: bool) -> (usize, Option<Address>) {
+         let tag = head(target);
+@@ -227,8 +231,13 @@
+             });
+-        if pos == 0 {
+-            return 0;
++        if pos == 0 && !exact {
++            return (0, None);
+         }
+-        let mut i = (pos - 1) * BLOCK;
+-        self.visit(i..i + BLOCK, |name, _| {
++        // The next anchor can itself be the exact match.
++        let mut i = pos.saturating_sub(1) * BLOCK;
++        let mut hit = None;
++        self.visit(i..i + BLOCK + usize::from(exact), |name, addr| {
+             if name >= target {
++                if exact && name == target {
++                    hit = Some(addr);
++                }
+                 return false;
+@@ -238,3 +247,3 @@
+         });
+-        i
++        (i, hit)
+     }
+@@ -280,3 +289,11 @@
+         };
+-        let total = if key.is_empty() || matches!(search.mode, PREFIX | EXACT) {
++        let total = if search.mode == EXACT && !key.is_empty() {
++            let (_, hit) = self.seek(key, true);
++            if let Some(addr) = hit {
++                if offset == 0 && limit > 0 {
++                    add(key, addr);
++                }
++            }
++            usize::from(hit.is_some())
++        } else if key.is_empty() || search.mode == PREFIX {
+             let range = self.matching(key, search.mode == EXACT);

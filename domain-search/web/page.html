@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
-<title>Domain Atlas · @@VERSION@@</title>
+<title>Domain Atlas · Autocomplete</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' rx='9' fill='%233f54e9'/%3E%3Cpath fill='white' d='M5 24 15 6h3l9 18h-6l-5-10-5 10z'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -35,11 +35,12 @@ button,a,select,.mode span,.search{transition:background .15s,color .15s,border-
 header{background:var(--white);border-bottom:1px solid var(--line)}
 .topbar,.brand,.cluster,.offline,.meta,.tools,.controls,.chips,.select,.query-line,.domain-link,.pager,.modal-head,.timing{display:flex;align-items:center}
 .topbar,.meta,.controls,.pager,.modal-head{justify-content:space-between}
-.topbar{min-height:74px}
+.topbar{min-height:74px;white-space:nowrap}
 .brand{gap:11px;font-weight:900;font-size:22px;letter-spacing:-.8px}
 .brand>svg{width:35px;height:35px}
 .versions{display:flex;align-self:stretch;gap:6px}
-.version{display:flex;align-items:center;justify-content:center;gap:9px;position:relative;padding:10px 13px;color:#47546c;font-size:14px;font-weight:700;line-height:1.35}
+.version{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;padding:10px 8px;color:#47546c;font-size:14px;font-weight:700;line-height:1.35}
+.version small span{display:none}
 .version small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .version svg.icon{width:19px;height:19px}
 .version[href]:hover{color:var(--deep);background:#f6f8ff}
@@ -67,6 +68,18 @@ h1 span{color:var(--blue)}
 .search>.icon{height:25px;width:25px;color:#737f96;stroke-width:1.9}
 .search input{display:block;min-width:0;width:100%;height:100%;border:0;padding:0;outline:none;background:none;cursor:text;font-size:18px;letter-spacing:.01px}
 .search input::placeholder{color:#7a8498;opacity:1}
+.suggestions{margin-top:8px;border:1px solid #d8dfec;background:white;border-radius:14px;box-shadow:0 6px 16px #1e34500a,0 1px 3px #13215808;padding:7px}
+.suggest-head,.suggest-option{display:flex;align-items:center;gap:14px;padding:0 16px}
+.suggest-head{justify-content:space-between;padding-block:8px;font-size:12px;line-height:1.4;font-weight:700;color:var(--muted)}
+.suggest-head .keys{font-weight:500}
+#suggestList{max-height:min(310px,45dvh);overflow:auto;overscroll-behavior:contain}
+.suggest-option{cursor:pointer;min-height:48px;padding-block:8px;border-radius:9px;color:#293656}
+.suggest-option:hover,.suggest-option[aria-selected=true]{background:#eef2ff;color:var(--deep)}
+.suggest-option .domain{flex:1;min-width:0;overflow-wrap:anywhere}
+.suggest-option .rank{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.suggest-option .icon{width:17px;height:17px;color:#687ba4;transform:rotate(-135deg)}
+.suggest-option[aria-selected=true] .icon{color:var(--deep)}
+.suggest-option strong{color:#203da9}
 .primary{height:100%;padding:0 28px;font-size:16px;font-weight:700;background:var(--blue);border-radius:10px;color:white;gap:13px;box-shadow:0 2px 3px #14255717}
 .primary:not(:disabled):hover{background:var(--deep)}
 .primary svg.icon{width:18px;height:18px;stroke-width:2.1}
@@ -141,11 +154,10 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
 .dialog code{font:13px var(--mono);color:var(--deep)}
 #notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:10px;padding:13px 18px;font-size:14px;box-shadow:0 5px 20px #19254524;background:var(--ink);color:white;width:max-content;max-width:90%}
 #notice:empty{display:none}
-@media(max-width:1050px){
- .version{padding-inline:10px;gap:7px}
- .version small span{display:none}
+@media(max-width:1110px){
+ .version svg.icon{display:none}
 }
-@media(max-width:930px){
+@media(max-width:1030px){
  .topbar{flex-wrap:wrap}
  .topbar .brand,.topbar>.cluster{min-height:61px}
  .versions{order:1;width:100%;border-top:1px solid #edf0f6}
@@ -190,6 +202,10 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
  .pager{padding:12px 16px}
 }
 @media(max-width:545px){
+ .suggest-head,.suggest-option{padding-inline:8px;gap:8px}
+ .suggest-head .keys{display:none}
+ .suggest-option{min-height:44px;font-size:15px}
+ .suggest-option .rank{font-size:12px}
  .topbar .brand,.topbar>.cluster{min-height:55px}
  .versions{gap:0}
  .version{font-size:13px;text-align:center;padding:9px 0}
@@ -233,6 +249,10 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
  .pager{font-size:12px;padding:11px 13px;min-height:60px;gap:7px}
  .next span{display:none}
  .dialog{padding:20px}
+}
+@media(max-width:418px){
+ .versions{display:grid;grid-template-columns:1fr 1fr}
+ .version{padding:7px 0}
 }
 @media(max-width:395px){
  .container{width:calc(100% - 28px)}
@@ -281,17 +301,21 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
    Domain Atlas
   </div>
   <nav class="versions" aria-label="Search versions" aria-describedby="versionNote">
-   <a class="version" @@ORIGINAL_LINK@@ title="Original engine and index">
+   <a class="version" aria-current="page" title="Ranked autocomplete on the original Tranco database">
     <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
-    <span>Original<small>7.73 MB <span>engine </span>RAM</small></span>
+    <span>Autocomplete<small>7.41 MB <span>engine </span>RAM</small></span>
    </a>
-   <a class="version" @@FAST_LINK@@ title="Optimized engine with smaller blocks for faster lookups">
+   <a class="version" href="combined/domains.html" title="Suggestions from Tranco and the Chrome UX Report">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="12" r="6.5"/><circle cx="15.5" cy="12" r="6.5"/></svg>
+    <span>Combined<small>Tranco + CrUX</small></span>
+   </a>
+   <a class="version" href="preview/domains.html" title="Tranco preview with seven names per block">
     <svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg>
-    <span>Faster search<small>7.54 MB <span>engine </span>RAM</small></span>
+    <span>Fast preview<small>7.54 MB <span>engine </span>RAM</small></span>
    </a>
-   <a class="version" @@COMPACT_LINK@@ title="Optimized engine with the original index for the lowest memory use">
+   <a class="version" href="preview/domains-compact.html" title="Tranco preview with the original index and no suggestions">
     <svg class="icon" aria-hidden="true"><use href="#i-memory"/></svg>
-    <span>Lower RAM<small>7.41 MB <span>engine </span>RAM</small></span>
+    <span>Compact<small>7.41 MB <span>engine </span>RAM</small></span>
    </a>
   </nav>
   <div class="cluster">
@@ -339,10 +363,15 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
   <p class="intro">Search <b id="count">1,000,000</b> websites ranked by Tranco.</p>
   <form id="searchForm" class="search" role="search" autocomplete="off">
    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-   <input id="q" type="text" aria-label="Search domains or ranks" maxlength="8192" autocapitalize="none" spellcheck="false" placeholder="Enter a domain, paste a URL, or try #25" enterkeyhint="search">
+   <input id="q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestList" aria-label="Search domains or ranks" aria-describedby="suggestHelp" maxlength="8192" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Enter a domain, paste a URL, or try #25" enterkeyhint="search">
    <button id="clear" class="clear" type="button" aria-label="Clear search" title="Clear search (Esc)" hidden><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button>
    <button class="primary" type="submit" id="submit" disabled>Search <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+   <span class="sr" id="suggestHelp">In Starts with mode, use the arrow keys to choose a suggestion and Enter to fill it. Escape dismisses suggestions.</span>
   </form>
+  <div class="suggestions" id="suggestions" hidden>
+   <div class="suggest-head"><span>Suggested domains</span><span class="keys">↑ ↓ to choose &nbsp;·&nbsp; Enter to fill &nbsp;·&nbsp; Esc to dismiss</span><span>Tranco rank</span></div>
+   <div id="suggestList" role="listbox" aria-label="Suggested domains"></div>
+  </div>
   <div class="controls">
    <fieldset class="chips">
     <legend class="sr">Match type</legend>
@@ -400,7 +429,7 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
 </main>
 <dialog id="info" class="dialog" aria-labelledby="infoLabel">
  <div class="modal-head"><h2 id="infoLabel">Index details</h2><button type="button" class="close" id="closeInfo" aria-label="Close details" autofocus><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button></div>
- <p><strong>@@VERSION@@</strong> · @@VERSION_INFO@@</p>
+ <p><strong>Autocomplete</strong> · Suggestions favor an exact hostname or a complete first label among the three most popular matches. The results table keeps your chosen sort order.</p>
  <dl>
   <div><dt>Ranked domains</dt><dd id="statCount">Loading…</dd></div>
   <div><dt>Compressed index</dt><dd id="statIndex">—</dd></div>
@@ -410,8 +439,9 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
  </dl>
  <p id="versionNote">The header shows engine RAM measured in Chrome. Each engine stays below 10 MB. The browser uses extra memory. Timing covers the search alone.</p>
  <h3>Switch versions</h3>
- <p>All three use the same Tranco list. Keep the <code>preview</code> folder next to the original <code>domains.html</code> to switch offline.</p>
+ <p><strong>Combined</strong> adds Google CrUX names and popularity groups to Tranco for autocomplete. The two previews use Tranco alone. Keep the <code>combined</code> and <code>preview</code> folders beside this page to switch offline.</p>
  <h3>Try a search</h3>
+ <p>Type <code>ama</code> in Starts with mode. Choose a suggestion to fill the bar and check its rank. Only clicking a result link opens the website.</p>
  <p>Try <code>goo*</code> for a prefix, <code>*pedia*</code> for a fragment, or <code>#1</code> for the most popular domain. Paste a URL to find its hostname.</p>
 </dialog>
 <div id="notice" role="status"></div>
@@ -463,14 +493,16 @@ function engineBridge(send) {
     const count = engine.open_index();
     if (!count) throw new Error('The index did not pass verification');
     send({kind:'ready', count, payload:cursor+engine.directory_size(), memory:engine.memory.buffer.byteLength});
-   } else if (message.kind === 'search') {
+   } else if (message.kind === 'search' || message.kind === 'suggest') {
+    const completing = message.kind === 'suggest';
     const bytes = encoder.encode(message.text);
     if (bytes.length <= 8192) new Uint8Array(engine.memory.buffer,engine.query_buffer(),8192).set(bytes);
     const start = performance.now();
-    const len = engine.query(bytes.length,message.mode,message.alpha,message.offset,message.after,message.limit);
+    const len = completing ? engine.suggest(bytes.length,message.limit)
+                           : engine.query(bytes.length,message.mode,message.alpha,message.offset,message.after,message.limit);
     const elapsed = performance.now() - start;
     const body = decoder.decode(new Uint8Array(engine.memory.buffer,engine.response_buffer(),len));
-    send({kind:'answer', id:message.id,body,elapsed,memory:engine.memory.buffer.byteLength});
+    send({kind:completing?'suggestions':'answer', id:message.id,body,elapsed,memory:engine.memory.buffer.byteLength});
    }
   } catch(error) {
    send({kind:'error', detail:String(error.message || error)});
@@ -487,6 +519,101 @@ const size=@@BYTES@@;
 let ready=false, revision=0, timer, noticeTimer, current, pending=false, pageTurns=false;
 let chosenMode=0;
 let cursors=[0], after=0, total=0, worker, channel, workerUrl;
+const suggestions=el('suggestions'), list=el('suggestList');
+let suggestionId=0, active=-1, filled='', openingKey='';
+
+function dismiss() {
+ suggestionId=0;
+ openingKey='';
+ active=-1;
+ suggestions.hidden=true;
+ list.removeAttribute('aria-busy');
+ list.inert=false;
+ q.setAttribute('aria-expanded','false');
+ q.removeAttribute('aria-activedescendant');
+ list.replaceChildren();
+}
+function complete(name) {
+ filled=q.value=name;
+ q.focus({preventScroll:true});
+ q.setSelectionRange(name.length,name.length);
+ dispatch();
+}
+function showSuggestions(message) {
+ if(message.id!==revision || message.id!==suggestionId || document.activeElement!==q)return;
+ if(!message.body){dismiss();return;}
+ const prefix=q.value.trim().length;
+ const items=document.createDocumentFragment();
+ for(const line of message.body.trimEnd().split('\n')){
+  const [rank,name]=line.split('\t');
+  const option=document.createElement('div'), domain=document.createElement('span');
+  const lead=document.createElement('strong'), numberText=document.createElement('span');
+  option.className='suggest-option';
+  option.setAttribute('role','option');
+  option.setAttribute('aria-selected','false');
+  option.id='suggest-'+rank;
+  option.dataset.name=name;
+  domain.className='domain';
+  lead.textContent=name.slice(0,prefix);
+  domain.append(lead,name.slice(prefix));
+  numberText.className='rank';
+  numberText.textContent='#'+number(Number(rank));
+  option.append(el('submit').querySelector('svg').cloneNode(true),domain,numberText);
+  option.addEventListener('click',()=>complete(name));
+  items.append(option);
+ }
+ list.replaceChildren(items);
+ list.scrollTop=0;
+ list.inert=false;
+ list.removeAttribute('aria-busy');
+ suggestions.hidden=false;
+ q.setAttribute('aria-expanded','true');
+ if(openingKey)moveSelection(openingKey);
+ openingKey='';
+}
+function moveSelection(key) {
+ const items=list.children, step=key==='ArrowDown'?1:-1;
+ if(active>=0)items[active].setAttribute('aria-selected','false');
+ active=active<0?(step>0?0:items.length-1):(active+step+items.length)%items.length;
+ const option=items[active];
+ option.setAttribute('aria-selected','true');
+ q.setAttribute('aria-activedescendant',option.id);
+ option.scrollIntoView({block:'nearest'});
+}
+// Keep the input focused while a pointer selects a suggestion.
+list.addEventListener('mousedown',event=>event.preventDefault());
+// A pointer click must reach the control below the list before it moves.
+// For keyboard focus changes the list can close at once.
+let pointing=false;
+document.addEventListener('pointerdown',()=>{pointing=true;},true);
+document.addEventListener('pointerup',()=>{pointing=false;},true);
+document.addEventListener('pointercancel',()=>{pointing=false;},true);
+document.addEventListener('click',event=>{
+ if(suggestionId && event.target!==q && !list.contains(event.target))dismiss();
+});
+q.addEventListener('blur',()=>{if(!pointing)dismiss();});
+q.addEventListener('keydown',event=>{
+ if(event.isComposing || event.altKey || event.metaKey || event.ctrlKey)return;
+ if(event.key==='Escape' && suggestionId){
+  event.preventDefault();
+  event.stopPropagation();
+  dismiss();
+  return;
+ }
+ if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+  if(!suggestionId && ready && !filled && canSuggest()){
+   suggestionId=revision;
+   channel({kind:'suggest',id:revision,text:q.value,limit:5});
+  }
+  if(!suggestionId)return;
+  event.preventDefault();
+  if(suggestions.hidden || list.inert)openingKey=event.key;
+  else moveSelection(event.key);
+ }else if(event.key==='Enter' && active>=0){
+  event.preventDefault();
+  complete(list.children[active].dataset.name);
+ }
+});
 function updateInput() {
  const short=matchMedia('(max-width:545px)').matches;
  const mode=modeInputs.findIndex(r=>r.checked);
@@ -505,6 +632,7 @@ function showState(title,detail,retry=false) {
  el('announce').textContent=title+' '+detail;
 }
 function failure(detail) {
+ dismiss();
  ready=false;
  el('light').className='light bad';
  statusText.textContent='Unavailable';
@@ -513,8 +641,22 @@ function failure(detail) {
  el('clock').hidden=true;
  showState('Could not open the search index','Try this file in a recent browser with WebAssembly enabled. '+detail);
 }
-function dispatch(reset=true,delay=0) {
+function canSuggest() {
+ return chosenMode===0 && document.activeElement===q && /^[a-z0-9._-]{1,253}$/i.test(q.value.trim());
+}
+function dispatch(reset=true,delay=0,typing=false) {
  clearTimeout(timer);
+ const autocomplete=typing && ready && canSuggest();
+ if(autocomplete && !suggestions.hidden){
+  // Keep the layout still between keystrokes. Old options cannot be picked
+  // while the worker handles a new prefix.
+  active=-1;
+  openingKey='';
+  q.removeAttribute('aria-activedescendant');
+  list.inert=true;
+  list.setAttribute('aria-busy','true');
+ }else dismiss();
+ if(typing || filled!==q.value)filled='';
  if (reset) { cursors=[0]; after=0; pageTurns=false; }
  updateInput();
  const id=++revision;
@@ -523,8 +665,14 @@ function dispatch(reset=true,delay=0) {
  el('prev').disabled=el('next').disabled=true;
  pending=true;
  const limit=Number(el('limit').value);
- current={kind:'search',id,text:q.value,mode:chosenMode,
+ current={kind:'search',id,text:q.value,mode:filled?1:chosenMode,
     alpha:el('sort').value==='1',offset:(cursors.length-1)*limit,after:cursors[cursors.length-1],limit};
+ // Request only the five suggestions immediately. The full page can wait
+ // until the user pauses. Never treat URLs, ranks or wildcards as prefixes.
+ if(autocomplete){
+  suggestionId=id;
+  channel({kind:'suggest',id,text:q.value,limit:5});
+ }
  if (delay) timer=setTimeout(()=>channel(current),delay);
  else channel(current);
 }
@@ -652,8 +800,9 @@ function receive(message) {
   statusText.textContent='Offline ready';
   el('light').className='light';
   el('submit').disabled=false;
-  dispatch();
- }else if(message.kind==='answer') render(message);
+  dispatch(true,0,Boolean(q.value));
+ }else if(message.kind==='suggestions') showSuggestions(message);
+ else if(message.kind==='answer') render(message);
  else if(message.kind==='error') failure(message.detail);
 }
 function boot() {
@@ -692,9 +841,11 @@ el('info').addEventListener('click',event=>{
 el('searchForm').onsubmit=event=>{event.preventDefault();dispatch();};
 el('clear').onclick=()=>{q.value='';dispatch();q.focus();};
 el('reset').onclick=resetAll;
-q.addEventListener('input',event=>{if(!event.isComposing)dispatch(true,135);});
-q.addEventListener('compositionend',()=>dispatch(true,135));
+q.addEventListener('input',event=>{if(!event.isComposing)dispatch(true,65,true);});
+q.addEventListener('compositionstart',()=>{clearTimeout(timer);revision++;dismiss();});
+q.addEventListener('compositionend',()=>dispatch(true,65,true));
 for(const option of modeInputs)option.addEventListener('change',()=>{
+ filled='';
  chosenMode=Number(option.value);
  if(option.value==='3'&&!/^#?[\d,]+$/.test(q.value.trim()))q.value='';
  if(option.value!=='3'&&q.value.startsWith('#'))q.value='';
@@ -706,7 +857,7 @@ el('sort').onchange=el('limit').onchange=()=>dispatch();
 el('prev').onclick=()=>{if(!pending&&cursors.length>1){cursors.pop();pageTurns=true;dispatch(false);}};
 el('next').onclick=()=>{if(!pending&&current.offset+current.limit<total){cursors.push(after);pageTurns=true;dispatch(false);}};
 document.addEventListener('keydown',event=>{
- if(el('info').open||event.metaKey||event.ctrlKey||event.altKey)return;
+ if(el('info').open||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
  if(event.key==='/'&&document.activeElement!==q&&event.target.tagName!=='SELECT'){
   event.preventDefault();q.focus();q.select();
  }else if(event.key==='Escape'&&document.activeElement===q){

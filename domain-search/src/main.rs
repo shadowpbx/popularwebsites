@@ -20,6 +20,7 @@ const HELP: &str = r#"domains   Search the local Tranco snapshot
     domains '#25'                   Show the domain at rank 25
 
     --prefix TEXT                   Same as 'TEXT*'
+    --suggest TEXT                  Complete a typed hostname using Tranco ranks
     --contains TEXT                 Same as '*TEXT*'
     --rank NUMBER                   Same as '#NUMBER'
     --limit NUMBER                  Show 1 to 1000 results per search, default 10
@@ -37,7 +38,7 @@ const HELP: &str = r#"domains   Search the local Tranco snapshot
     --help                          Show this help
 
 A smaller rank means a more popular domain. Quote wildcards in the shell.
-Search never contacts websites. Use :stats, :help or :quit inside the prompt."#;
+Search never contacts websites. Try :suggest ama, :stats, :help or :quit in the prompt."#;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Action {
     Search,
@@ -49,6 +50,7 @@ enum Action {
     Build,
     Check,
     Prefix,
+    Suggest,
     Contains,
     Rank,
 }
@@ -97,6 +99,7 @@ fn parse() -> Result<Options> {
             "--check" => Action::Check,
             "--rank" => Action::Rank,
             "--prefix" => Action::Prefix,
+            "--suggest" => Action::Suggest,
             "--contains" => Action::Contains,
             "--top" => {
                 opts.order = Order::Popularity;
@@ -144,7 +147,12 @@ fn parse() -> Result<Options> {
     }
     match opts.action {
         Action::Search => {}
-        Action::Build | Action::Check | Action::Rank | Action::Prefix | Action::Contains
+        Action::Build
+        | Action::Check
+        | Action::Rank
+        | Action::Prefix
+        | Action::Contains
+        | Action::Suggest
             if opts.args.len() != 1 =>
         {
             return Err(bad("Expected one argument for this action"))
@@ -163,7 +171,22 @@ fn query(idx: &Packed<'_>, opts: &Options, q: &str, out: &mut impl Write) -> Res
     if q.is_empty() {
         return Err(bad("Empty query"));
     }
-    let found = if opts.action == Action::Rank || q.starts_with('#') {
+    let suggestion = match opts.action {
+        Action::Suggest => Some(q),
+        Action::Search => q.strip_prefix(":suggest "),
+        _ => None,
+    };
+    let found = if let Some(text) = suggestion {
+        let matches = idx.suggest(text, opts.limit);
+        for (rank, key) in &matches {
+            writeln!(
+                out,
+                "{rank}\t{}",
+                std::str::from_utf8(key).expect("validated hostname")
+            )?;
+        }
+        !matches.is_empty()
+    } else if opts.action == Action::Rank || q.starts_with('#') {
         let r = q
             .strip_prefix('#')
             .unwrap_or(q)

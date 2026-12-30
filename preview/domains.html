@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
-<title>Domain Atlas · Faster search</title>
+<title>Domain Atlas · Fast preview</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' rx='9' fill='%233f54e9'/%3E%3Cpath fill='white' d='M5 24 15 6h3l9 18h-6l-5-10-5 10z'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -35,11 +35,12 @@ button,a,select,.mode span,.search{transition:background .15s,color .15s,border-
 header{background:var(--white);border-bottom:1px solid var(--line)}
 .topbar,.brand,.cluster,.offline,.meta,.tools,.controls,.chips,.select,.query-line,.domain-link,.pager,.modal-head,.timing{display:flex;align-items:center}
 .topbar,.meta,.controls,.pager,.modal-head{justify-content:space-between}
-.topbar{min-height:74px}
+.topbar{min-height:74px;white-space:nowrap}
 .brand{gap:11px;font-weight:900;font-size:22px;letter-spacing:-.8px}
 .brand>svg{width:35px;height:35px}
 .versions{display:flex;align-self:stretch;gap:6px}
-.version{display:flex;align-items:center;justify-content:center;gap:9px;position:relative;padding:10px 13px;color:#47546c;font-size:14px;font-weight:700;line-height:1.35}
+.version{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;padding:10px 8px;color:#47546c;font-size:14px;font-weight:700;line-height:1.35}
+.version small span{display:none}
 .version small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .version svg.icon{width:19px;height:19px}
 .version[href]:hover{color:var(--deep);background:#f6f8ff}
@@ -141,11 +142,10 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
 .dialog code{font:13px var(--mono);color:var(--deep)}
 #notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:10px;padding:13px 18px;font-size:14px;box-shadow:0 5px 20px #19254524;background:var(--ink);color:white;width:max-content;max-width:90%}
 #notice:empty{display:none}
-@media(max-width:1050px){
- .version{padding-inline:10px;gap:7px}
- .version small span{display:none}
+@media(max-width:1110px){
+ .version svg.icon{display:none}
 }
-@media(max-width:930px){
+@media(max-width:1030px){
  .topbar{flex-wrap:wrap}
  .topbar .brand,.topbar>.cluster{min-height:61px}
  .versions{order:1;width:100%;border-top:1px solid #edf0f6}
@@ -234,6 +234,10 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
  .next span{display:none}
  .dialog{padding:20px}
 }
+@media(max-width:418px){
+ .versions{display:grid;grid-template-columns:1fr 1fr}
+ .version{padding:7px 0}
+}
 @media(max-width:395px){
  .container{width:calc(100% - 28px)}
  .mode span{padding:0 8px;font-size:12px}
@@ -281,17 +285,21 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
    Domain Atlas
   </div>
   <nav class="versions" aria-label="Search versions" aria-describedby="versionNote">
-   <a class="version" href="../domains.html" title="Original engine and index">
+   <a class="version" href="../domains.html" title="Ranked autocomplete on the original Tranco database">
     <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
-    <span>Original<small>7.73 MB <span>engine </span>RAM</small></span>
+    <span>Autocomplete<small>7.41 MB <span>engine </span>RAM</small></span>
+   </a>
+   <a class="version" href="../combined/domains.html" title="Autocomplete across 1,613,937 domains from Tranco and Google CrUX">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="12" r="6.5"/><circle cx="15.5" cy="12" r="6.5"/></svg>
+    <span>Combined<small>Tranco + CrUX</small></span>
    </a>
    <a class="version" aria-current="page" title="Optimized engine with smaller blocks for faster lookups">
     <svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg>
-    <span>Faster search<small>7.54 MB <span>engine </span>RAM</small></span>
+    <span>Fast preview<small>7.54 MB <span>engine </span>RAM</small></span>
    </a>
-   <a class="version" href="domains-compact.html" title="Optimized engine with the original index for the lowest memory use">
+   <a class="version" href="domains-compact.html" title="Tranco preview with the original index and no suggestions">
     <svg class="icon" aria-hidden="true"><use href="#i-memory"/></svg>
-    <span>Lower RAM<small>7.41 MB <span>engine </span>RAM</small></span>
+    <span>Compact<small>7.41 MB <span>engine </span>RAM</small></span>
    </a>
   </nav>
   <div class="cluster">
@@ -400,7 +408,7 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
 </main>
 <dialog id="info" class="dialog" aria-labelledby="infoLabel">
  <div class="modal-head"><h2 id="infoLabel">Index details</h2><button type="button" class="close" id="closeInfo" aria-label="Close details" autofocus><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button></div>
- <p><strong>Faster search</strong> · Smaller blocks let the engine check fewer names per exact lookup.</p>
+ <p><strong>Fast preview</strong> · Smaller blocks let the engine check fewer names per exact lookup.</p>
  <dl>
   <div><dt>Ranked domains</dt><dd id="statCount">Loading…</dd></div>
   <div><dt>Compressed index</dt><dd id="statIndex">—</dd></div>
@@ -410,7 +418,8 @@ dd{font-weight:700;font-variant-numeric:tabular-nums}
  </dl>
  <p id="versionNote">The header shows engine RAM measured in Chrome. Each engine stays below 10 MB. The browser uses extra memory. Timing covers the search alone.</p>
  <h3>Switch versions</h3>
- <p>All three use the same Tranco list. Keep the <code>preview</code> folder next to the original <code>domains.html</code> to switch offline.</p>
+ <p>Choose <strong>Combined</strong> for autocomplete using Tranco and Google CrUX. Try <code>ama</code> for <code>amazon.com</code> or <code>docs</code> for <code>docs.google.com</code>. The other three versions use Tranco alone.</p>
+ <p>Keep the <code>combined</code> and <code>preview</code> folders beside the original <code>domains.html</code> to switch offline.</p>
  <h3>Try a search</h3>
  <p>Try <code>goo*</code> for a prefix, <code>*pedia*</code> for a fragment, or <code>#1</code> for the most popular domain. Paste a URL to find its hostname.</p>
 </dialog>

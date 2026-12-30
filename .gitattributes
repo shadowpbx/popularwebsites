@@ -13,6 +13,7 @@ top-1m.csv binary
 top-1m.csv.zip binary
 top-1m.idx binary
 /domains binary
+/domains.wasm binary linguist-generated=true
 /download-tranco binary
 /domains.html binary linguist-generated=true
 /preview/domains binary

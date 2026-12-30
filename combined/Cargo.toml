@@ -1,0 +1,20 @@
+[package]
+name = "atlas-combined"
+version = "1.0.0"
+edition = "2021"
+description = "Offline Tranco and CrUX domain autocomplete"
+publish = false
+
+[workspace]
+members = ["web"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[lints.rust]
+unsafe_code = "forbid"

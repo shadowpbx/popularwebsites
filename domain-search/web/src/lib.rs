@@ -95,7 +95,7 @@ fn top(p: &Packed<'_>, q: &Request<'_>) -> Vec<Hit> {
             }
             i += 1;
         });
-    } else if stop <= 4096 {
+    } else if stop <= 8192 {
         for r in q.offset + 1..=stop {
             if let Some(k) = p.at_rank(r as u32) {
                 rows.push((r as u32, k));
@@ -116,6 +116,18 @@ fn top(p: &Packed<'_>, q: &Request<'_>) -> Vec<Hit> {
 // Keep a single page of names, including for searches matching the entire list.
 // A rank cursor retrieves the next page without holding earlier match sets.
 fn collect(p: &Packed<'_>, q: &Request<'_>, mode: u32, key: &[u8]) -> (usize, Vec<Hit>) {
+    if mode == PREFIX && q.offset == 0 && q.after == 0 {
+        if let Some(total) = p.short_prefix_count(key) {
+            let rows = if q.alpha {
+                let mut rows = Vec::with_capacity(q.limit.min(total));
+                p.prefix(key, q.limit, |k, r| rows.push((r, k.to_vec())));
+                rows
+            } else {
+                p.best(key, false, q.limit)
+            };
+            return (total, rows);
+        }
+    }
     let mut best = BinaryHeap::<Hit>::new();
     let mut alpha = Vec::new();
     let mut count = 0;
@@ -134,10 +146,8 @@ fn collect(p: &Packed<'_>, q: &Request<'_>, mode: u32, key: &[u8]) -> (usize, Ve
         }
     };
     if mode == CONTAINS {
-        p.walk(|k, r| {
-            if k.windows(key.len()).any(|x| x == key) {
-                hit(k, r);
-            }
+        p.containing(key, |k, r| {
+            hit(k, r);
             true
         });
     } else {
@@ -234,6 +244,38 @@ fn search(p: &Packed<'_>, q: &Request<'_>) -> Result<Results, String> {
     })
 }
 
+fn write_rows(out: &mut String, rows: Vec<Hit>) {
+    for (rank, name) in rows {
+        writeln!(
+            out,
+            "{}\t{}",
+            rank,
+            std::str::from_utf8(&name).expect("validated name")
+        )
+        .unwrap();
+    }
+}
+
+/// Autocomplete for a host application's search bar. Same buffers as query.
+/// Output contains only rank-tab-hostname rows, with no total-count header.
+#[no_mangle]
+pub extern "C" fn suggest(len: usize, limit: usize) -> usize {
+    RESPONSE.with_borrow_mut(|out| {
+        out.clear();
+        if !(1..=100).contains(&limit) || len > MAX_QUERY {
+            return 0;
+        }
+        INPUT.with_borrow(|buf| {
+            INDEX.with(|store| {
+                if let (Some(index), Ok(prefix)) = (store.get(), std::str::from_utf8(&buf[..len])) {
+                    write_rows(out, index.suggest(prefix, limit));
+                }
+            })
+        });
+        out.len()
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn query(
     len: usize,
@@ -273,15 +315,7 @@ pub extern "C" fn query(
             Ok(r) => {
                 // Normalized ASCII names cannot contain tab or newline.
                 writeln!(out, "{}\t{}\t{}", r.total, r.mode, r.term).unwrap();
-                for (rank, name) in r.rows {
-                    writeln!(
-                        out,
-                        "{}\t{}",
-                        rank,
-                        std::str::from_utf8(&name).expect("validated name")
-                    )
-                    .unwrap();
-                }
+                write_rows(out, r.rows);
             }
             Err(message) => {
                 write!(out, "error\t{message}").unwrap();
@@ -294,6 +328,47 @@ pub extern "C" fn query(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "uses the original one-million-row snapshot"]
+    fn autocomplete_buffer_reuse_and_boundaries() {
+        let bytes = std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../top-1m.idx"),
+        )
+        .unwrap();
+        STAGING.with_borrow_mut(|staging| *staging = bytes);
+        assert_eq!(open_index(), 1_000_000);
+        let complete = |text: &[u8], limit| {
+            INPUT.with_borrow_mut(|buf| buf[..text.len()].copy_from_slice(text));
+            let n = suggest(text.len(), limit);
+            RESPONSE.with_borrow(|out| {
+                assert_eq!(n, out.len());
+                out.clone()
+            })
+        };
+        assert_eq!(complete(b"GOO", 2), "1\tgoogle.com\n8\tgoogleapis.com\n");
+        assert_eq!(complete(b"amazon", 2), "30\tamazon.com\n3\tamazonaws.com\n");
+        assert_eq!(complete(b"facebook.com", 1), "6\tfacebook.com\n");
+        assert_eq!(complete(b"a", 100).lines().count(), 100);
+        for invalid in [
+            &b""[..],
+            b"no-such-domain-12345.invalid",
+            b"*pedia*",
+            b"#25",
+            &[0xff],
+        ] {
+            assert_eq!(complete(invalid, 5), "");
+        }
+        assert_eq!(suggest(MAX_QUERY + 1, 5), 0);
+        assert_eq!(complete(b"a", 0), "");
+        assert_eq!(complete(b"a", 101), "");
+        assert_eq!(complete(b"fb", 1), "711\tfb.com\n");
+        let n = query(2, PREFIX, false, 0, 0, 1);
+        RESPONSE.with_borrow(|out| {
+            assert_eq!(out.len(), n);
+            assert!(out.ends_with("\n7\tfbcdn.net\n"));
+        });
+    }
 
     #[test]
     fn rank_validation() {

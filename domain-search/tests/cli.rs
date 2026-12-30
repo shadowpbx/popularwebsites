@@ -202,6 +202,53 @@ fn failed_build_preserves_previous_index() {
 }
 
 #[test]
+fn autocomplete_is_a_shortlist_and_keeps_original_ranks() {
+    let f = Fixture::new(
+        "marketplace.org\nmarket.com\nmarketing.net\nmarker.com\nmark.net\nmarket.com.au\nmarket.com.cn\nmarket.com.br\nmarket.co\n",
+    );
+    f.build();
+    assert_eq!(
+        f.ok(&["--suggest", "MaRkeT", "--limit", "1"]),
+        "2\tmarket.com\n"
+    );
+    assert_eq!(
+        f.stdin(":suggest market\n:quit\n").lines().next(),
+        Some("2\tmarket.com")
+    );
+    // The low-ranked full label 'mark' is outside the three candidates.
+    assert_eq!(
+        f.ok(&["--suggest", "mark", "-n", "1"]),
+        "1\tmarketplace.org\n"
+    );
+    assert_eq!(
+        f.ok(&["--prefix", "market", "-n", "1"]),
+        "1\tmarketplace.org\n"
+    );
+    // Even when exact is outside the requested shortlist, it wins once.
+    assert_eq!(
+        f.ok(&["--suggest", "market.co", "-n", "2"]),
+        "9\tmarket.co\n2\tmarket.com\n"
+    );
+    assert_eq!(
+        f.ok(&["--suggest", "market.co"])
+            .matches("\tmarket.co\n")
+            .count(),
+        1
+    );
+    for text in [
+        "#1",
+        "market*",
+        "*mark*",
+        "bad name",
+        "https://market.com",
+        "foo@market.com",
+        "absent",
+    ] {
+        assert_eq!(f.ok(&["--suggest", text]), "No match\n");
+    }
+}
+
+#[test]
 fn reject_corrupt_or_incomplete_index() {
     let f = Fixture::new(CSV);
     f.build();

@@ -1,12 +1,18 @@
 # Domain Atlas user guide
 
-Domain Atlas searches a fixed list of one million ranked domains on your device. Rank **1** is the most popular. Use the Linux application for the smallest memory footprint. Open the HTML file to explore the same list in a browser. Searching works offline. Opening a result visits the selected website.
+**For agents and maintainers**, start with the [agent guide](AGENT_GUIDE.md) for a quick check, a map of the source files and verified build commands.
 
-[Start here](#getting-started) · [Files](#directory-map) · [Search options](#search-options) · [Numbers](#measurements) · [Data source](#data-and-attribution) · [Other lists](#other-ranking-options) · [Build and verify](#build-and-verify) · [Update](#updating-the-list)
+**For autocomplete, try [Combined](../combined/domains.html).** It adds Google CrUX popularity groups and 613,937 additional names to the original million. See [integration instructions](../combined/README.md) and [the 10 MB checks and ranking comparison](combined/README.md).
+
+The original Tranco version searches a fixed list of one million ranked domains on your device. Rank **1** is the most popular. Use the Linux application for the smallest memory footprint. Open the HTML file to explore the same list in a browser. Searching works offline. Opening a result visits the selected website.
+
+[Start here](#getting-started) · [Autocomplete](tranco/README.md) · [Files](#directory-map) · [Search options](#search-options) · [Numbers](#measurements) · [Data source](#data-and-attribution) · [Other lists](#other-ranking-options) · [Build and verify](#build-and-verify) · [Update](#updating-the-list)
+
+For the separate Google CrUX collection, see [C Fast, C Compact and Rust compared](c-vs-rust.md). It covers search speed, memory, why the implementations differ and how to reproduce the tests. The figures below describe the ranked Tranco collection.
 
 ## Getting started
 
-To get all the files, clone the [GitHub repository](https://github.com/shadowpbx/popularwebsites). The commands in this guide start in its top-level directory.
+Use your existing checkout if you have one. To get the published files, clone the [GitHub repository](https://github.com/shadowpbx/popularwebsites). The commands below start in its top-level directory and cover the original Tranco version.
 
 ```sh
 git clone https://github.com/shadowpbx/popularwebsites.git
@@ -15,15 +21,15 @@ cd popularwebsites
 
 ### Browser
 
-1. Double-click [domains.html](../domains.html) in your file manager. If you only want the browser version, save the [standalone file](https://github.com/shadowpbx/popularwebsites/raw/refs/heads/main/domains.html) locally. GitHub’s code preview does not run the application.
-2. Wait for **Offline ready**. Try `goo`, `*pedia*` or `#25`. The selected mode controls ordinary text. A wildcard or `#` can temporarily select a different mode.
+1. Double-click [domains.html](../domains.html) in your file manager. The single HTML file contains the data and search engine. GitHub’s code preview does not run the application.
+2. Wait for **Offline ready**. Type `amazon` under **Starts with**. Use ↑ or ↓ and Enter, click, or tap a suggestion to fill the bar. The table below still shows Tranco ranks. Wildcards such as `*pedia*` and rank queries such as `#25` select a temporary search mode.
 3. Use **Popularity** or **A to Z** to sort, select 10, 25, 50 or 100 rows, and use **Previous** or **Next** to change pages. The count includes matching domains beyond the visible page.
 4. Use the copy icon for a bare domain. Select the name or external-link icon to open its HTTPS address in a new tab. A ranking is not an endorsement of a site.
-5. Open **Index details** for the dataset size, WebAssembly memory and latest query time. Press `/` to focus the search field or Escape to clear it.
+5. Open **Index details** for the dataset size, WebAssembly memory and latest query time. Press `/` to focus the search field or Escape to dismiss suggestions. Press Escape again to clear the field.
 
-The header highlights the version you’re using. Choose [Original](../domains.html) for the standard engine, [Faster search](../preview/domains.html) for quicker lookups or [Lower RAM](../preview/domains-compact.html) for the smallest engine memory footprint. The RAM figures show WebAssembly memory measured in Chrome. The browser itself uses additional memory.
+Choose [Autocomplete](../domains.html) for suggestions, [Fast preview](../preview/domains.html) for the seven-name blocks or [Compact](../preview/domains-compact.html) to try the original nine-name index without suggestions. All three use the same ranking. The header reports WebAssembly memory. The rest of the browser uses additional RAM.
 
-Each page works on its own. To switch between all three offline, keep both preview pages in a folder named `preview` beside the original `domains.html`.
+Each page works on its own. For the offline links, keep both preview pages in `preview/` and the combined page in `combined/` beside the original `domains.html`. The combined page also links to `google-crux/domains.html`.
 
 The page embeds its own index and Rust WebAssembly engine. JavaScript sends queries to the engine and displays the results. There is no server to start and no CSV to select. A change to the index on disk requires a new HTML build.
 
@@ -38,6 +44,7 @@ Keep [domains](../domains) and [top-1m.idx](../top-1m.idx) in the same directory
 Enter one query per line. Use `:stats` to see memory use, `:help` to list commands and `:quit` to exit. The program loads and verifies the index once per process. Reuse a session or pipe many queries through one invocation to avoid repeating startup.
 
 ```sh
+./domains --limit 5 --suggest amazon
 ./domains google.com github.com
 ./domains --limit 3 'goo*'
 ./domains --alpha --prefix goo
@@ -53,14 +60,19 @@ An exact hit prints a rank, a tab and a domain. A valid query with no results pr
 | Location | Purpose |
 | --- | --- |
 | [domains](../domains) and [top-1m.idx](../top-1m.idx) | Ready-to-run native search pair |
+| [domains.wasm](../domains.wasm) | Reusable Rust WebAssembly module for [ranked autocomplete](tranco/README.md) with `top-1m.idx` |
 | [domains.html](../domains.html) | Portable browser application with a copy of the index embedded |
 | [top-1m.csv.zip](../top-1m.csv.zip) | Original Tranco download |
 | [top-1m.csv](../top-1m.csv) | Headerless CSV with one `rank,domain` pair per line |
 | [download-tranco.c](../download-tranco.c) and [download-tranco](../download-tranco) | C17 helper and Linux binary for retrieving and validating a list |
+| [combined/](../combined/README.md) | Separate browser and Linux apps, combined database, Rust library, WebAssembly, tests and builder |
+| [docs/combined/](combined/README.md) | Ranking tradeoffs, source checks, memory measurements and repeatable comparisons |
+| [google-crux/](../google-crux/README.md) | Standalone Chrome UX Report search and the source snapshot used for the merge |
 | [domain-search/](../domain-search/) | Rust project, tests, browser source, HTML template and packaging tool |
 | [release/](../release/) | Independent source package with its own copy of the input data, index, build instructions and checksums |
 | [docs/SHA256SUMS](SHA256SUMS) | Digests of the top-level programs, browser file, C source and data |
-| [docs/benchmarks.csv](benchmarks.csv) | Per-run lookup measurements, in nanoseconds, and process peak RAM, in decimal MB |
+| [docs/tranco/](tranco/README.md) | Current timings, raw measurements, benchmark and integration guide |
+| [docs/benchmarks.csv](benchmarks.csv) | Historical measurements of the previous builds |
 
 The working directory deliberately includes source data, generated applications and a separate source release. The storage figures below describe the files needed to run each version. A complete checkout also includes the other copies. Git stores identical file contents as the same object.
 
@@ -68,6 +80,7 @@ The working directory deliberately includes source data, generated applications 
 
 | Goal | Browser or interactive query | CLI equivalent | Example result in this snapshot |
 | --- | --- | --- | --- |
+| Suggest domains while typing | `amazon` or `:suggest amazon` at the prompt | `./domains --limit 5 --suggest amazon` | `amazon.com` at rank 30 before `amazonaws.com` at rank 3 |
 | Match a whole domain | **Exact match** or `google.com` at the prompt | `./domains google.com` | Rank 1 |
 | Look up a URL | **Exact match** and `https://GitHub.com:443/features` | `./domains 'https://GitHub.com:443/features'` | Rank 31, `github.com` |
 | Find a prefix | **Starts with** or `goo*` | `./domains --prefix goo` | 1,134 total matches, led by `google.com` |
@@ -91,7 +104,7 @@ The export restores ranked CSV with CRLF line endings. The list command writes o
 
 ## Measurements
 
-The native program meets the **under 10 MB** target on the test machine. Browser memory includes the rest of Chrome. All MB values use 1,000,000 bytes.
+All MB values use 1,000,000 bytes. See the [autocomplete guide and before/after tests](tranco/README.md) for the workload, source, raw results and integration instructions. The tests used an Intel Core i7-13700K on Linux x86-64 with Rust 1.98.1 and Chromium 162.0.8250.0.
 
 ### Disk space
 
@@ -99,53 +112,53 @@ The native program meets the **under 10 MB** target on the test machine. Browser
 | --- | ---: | ---: | --- |
 | Original CSV | 22,699,188 | 22.70 | Inspection, rebuilding and checking ranks |
 | Original ZIP | 9,685,977 | 9.69 | Archival copy of the download |
-| Searchable index | 5,782,309 | 5.78 | Native search and HTML packaging |
-| Native executable | 643,800 | 0.64 | Linux application |
-| **Native executable and index** | **6,426,109** | **6.43** | Everything needed to search on Linux |
-| **Standalone HTML** | **7,889,556** | **7.89** | Everything needed to search in a compatible browser |
+| Searchable index | 5,782,309 | 5.78 | Native search and WebAssembly |
+| Native executable | 623,216 | 0.62 | Linux application |
+| Native executable and index | 6,405,525 | 6.41 | Everything needed to search on Linux |
+| WebAssembly module | 129,995 | 0.13 | Embed the search engine in another app |
+| WebAssembly module and index | 5,912,304 | 5.91 | Portable engine and data for a search bar |
+| Standalone HTML | 7,933,129 | 7.93 | Offline demo with the engine and index included |
 | C download helper | 18,008 | 0.02 | Optional list refresh |
 
-The index is **74.5% smaller than the CSV** and **40.3% smaller than the ZIP**. The page is larger than the index because it also contains the interface, the Rust WebAssembly module and a Base64 representation of the index. To minimize disk usage on a second device, copy just the native pair or just the HTML file.
+The unchanged index is **74.5% smaller than the CSV** and **40.3% smaller than the ZIP**. The standalone page embeds a Base64 copy of the database and WebAssembly module. Copying the page alone is sufficient to try the demo.
 
 ### RAM
 
 | Measurement | Result | What it includes |
 | --- | ---: | --- |
-| Index and lookup structures | 7.27 MB | 7,271,353 bytes for the compressed snapshot and its search tables |
-| Native process | 7.98 MB initial, 8.05 MB release | Highest peak resident memory in each series of seven runs, including the index and executable |
-| Browser engine | 7.73 MB | WebAssembly linear memory, including the search data |
-| Chrome after opening the page | About 58 MB extra | Median increase above an otherwise blank Chrome session |
-| Chrome after repeated searches | About 73 MB extra | Median increase over the same baseline after the query run |
+| Index and lookup structures | 6.90 MB | 5,782,309 bytes of compressed data plus 1,120,954 bytes of tables |
+| Native process | 7.73 MB | Highest peak resident memory in eleven `--bench` runs, including the index and executable |
+| Browser engine | 7.41 MB | 7,405,568 bytes of WebAssembly linear memory, including the index |
 
-These are overlapping measurements. **Do not add the 7.27 MB to the process total.** Linux reports current and peak resident memory through `VmRSS` and `VmHWM`. The stricter native test caps the entire virtual address space at 9,999,999 bytes from startup. The program frees its process memory on exit.
+The 6.90 MB of search data is already included in each runtime figure. Linux reports current and peak resident memory through `VmRSS` and `VmHWM`. Native verification, export, benchmark and rebuild tests passed under a 9,999,999-byte process address-space limit.
 
-The HTML build caps WebAssembly linear memory at 152 pages of 65,536 bytes, or 9,961,472 bytes. This cap covers only the engine. The Chrome estimates use the change in total proportional resident memory (PSS from Linux `smaps_rollup`) across Chrome processes in three clean headless sessions. That includes page rendering, browser code and the worker. It varies with browser version and environment.
+The HTML build caps WebAssembly linear memory at 152 pages of 65,536 bytes, or 9,961,472 bytes. Chromium, its worker, page loading and rendering use additional memory. The 10 MB requirement covers the engine. Use the native program if the whole search process must fit the budget.
 
 ### Interactive speed
 
-The following medians come from the original end-to-end test on Linux with an Intel Core i7-13700K and Chrome 151. The native timer measured a request and its output through pipes in a running process. Browser timing ran from pressing **Search** until the result rows were updated, before any separate screen repaint.
+In the [Chromium test](tranco/chromium.csv), the suggestions updated in **0.5 ms** at the median across five batches of simulated typing. Timing included worker communication and updating the list, ending before screen painting. The page requests suggestions immediately and waits 65 ms for typing to pause before refreshing the full table. Press **Search** or Enter without a highlighted suggestion to refresh it immediately. The **Index details** timing covers the latest full search inside the engine.
 
-| Operation | Native CLI | HTML in Chrome |
-| --- | ---: | ---: |
-| Startup to first results | 60.7 ms | 139.5 ms |
-| Exact lookup, such as `google.com` | 0.0032 ms | about 0.1 ms |
-| `goo*` with 10 results in popularity order | 0.021 ms | 0.3 ms |
-| `*pedia*` with 10 results in popularity order | 34.6 ms | 41.0 ms |
-| Rank `#25` | 0.0032 ms | about 0.1 ms |
+The following native measurements include writing the query and reading the results through pipes. They are medians of five run medians with the process already open. See the [interactive log](tranco/pipes.csv).
 
-The native test started five processes and included 1,000 exact, 500 prefix, 45 substring and 500 rank requests. The HTML test used three fresh browser sessions. The page waits 135 ms after typing before starting a search, so typing `goo` took about 136 ms including that wait. Pressing **Search** or Enter runs immediately. The timer on the page measures the search function alone and displays very short times as `<0.1 ms`.
+| Operation | Native CLI |
+| --- | ---: |
+| `google.com`, exact | 2.604 µs |
+| `a*`, 10 most popular | 5.498 µs |
+| `goo*`, 10 most popular | 5.865 µs |
+| `*pedia*`, 10 most popular | 1.244 ms |
+| `#25`, rank | 2.601 µs |
 
 ### Search engine throughput
 
-`./domains --bench` excludes startup, query generation, terminal I/O and rendering. Each cell below is the median of seven run averages. The [per-run CSV](benchmarks.csv) contains the complete series. The first series was collected during development and the second after rebuilding the release. Differences between runs can come from CPU load and cache state.
+`./domains --bench` excludes startup, query preparation, terminal output and rendering. The [warm log](tranco/warm.csv) contains eleven rounds in alternating order, using the same Tranco index. Each value is the median of the run averages. The [older benchmark](benchmarks.csv) remains available for historical reference.
 
-| Workload | Queries per run | Initial | Release |
+| Workload | Queries per run | Before | Autocomplete build |
 | --- | ---: | ---: | ---: |
-| Shuffled successful exact matches | 200,000 | 244 ns | 200 ns |
-| Generated exact misses | 100,000 | 216 ns | 212 ns |
-| Up to ten alphabetical matches for a short prefix | 20,000 | 174 ns | 171 ns |
+| Shuffled successful exact matches | 200,000 | 277 ns | 249 ns |
+| Generated exact misses | 100,000 | 217 ns | 149 ns |
+| Up to ten alphabetical matches for a short prefix | 20,000 | 172 ns | 162 ns |
 
-A 244 ns lookup is 0.244 µs, equivalent to about 4.1 million in-memory lookups per second. At 200 ns the equivalent rate is 5.0 million. These rates describe the inner lookup loop. Startup and displaying results add time. The alphabetical prefix benchmark can stop at ten results. Popularity ordering examines all matching names to find the most popular ten.
+A separate [full-snapshot test](tranco/million.csv) measured 49.60 ms to load and validate, then 186.43 ns per exact hit in rank order. Short-prefix autocomplete uses popularity ordering and returns up to five names. The [Rust benchmark](tranco/suggestions.csv) measured 4.14 µs per shortlist, including result allocation. Workload, CPU frequency and cache state all affect the numbers.
 
 ## Data and attribution
 
@@ -174,13 +187,13 @@ Tranco combines several popularity signals over time and provides a permanent id
 | [Chrome UX Report on BigQuery](https://developer.chrome.com/docs/crux/bigquery/) | Eligible real-world Chrome origins and [rank groups](https://developer.chrome.com/blog/crux-rank-magnitude) | Useful for browser usage and country comparisons. Convert origins to hostnames, account for duplicate hosts and preserve the meaning of rank groups. |
 | [Similarweb](https://www.similarweb.com/top-websites/) | Rankings of visited websites | Useful for examining a shortlist of leading visitor destinations. The public web table is a separate product from a downloadable million-row CSV. |
 
-Only the Tranco snapshot is bundled. Alternative providers use different formats and coverage. Before importing another source, decide what its rank means. Assigning line numbers to an unordered group would create artificial ranks. For exact-rank search, use a source with meaningful ordering.
+The repository includes Tranco and [a Google CrUX snapshot](../google-crux/README.md). The [combined engine](combined/README.md) retains Tranco positions and CrUX groups. Other providers use different formats and coverage. Before importing another source, decide what its rank means. Assigning line numbers to an unordered group would create artificial ranks. For exact-rank search, use a source with meaningful ordering.
 
 ## Build and verify
 
 ### Check the supplied files
 
-From the repository root on Linux, run the following commands. The hash manifest includes both executables, the C helper source, the HTML and the three dataset files. The CSV comparison is silent on success.
+From the repository root on Linux, run the following commands. The hash manifest includes both executables, the C helper source, the HTML, WebAssembly and the three dataset files. The CSV comparison is silent on success.
 
 ```sh
 unset TRANCO_INDEX
@@ -208,7 +221,7 @@ make -C release verify rebuild test
 ./release/build/domains --stats
 ```
 
-The default target compiles the Rust CLI and the C download helper. The verification targets check the original archive, exercise the CLI under the process memory limit, rebuild the index and compare it with the shipped file. The suite contains eight CLI tests and three browser adapter tests, including checks for invalid inputs, failed replacements, result order and full-snapshot correctness.
+The default target compiles the Rust CLI and the C download helper. The verification targets check the original archive, exercise the CLI under the process memory limit, rebuild the index and compare it with the shipped file. The suite contains 19 tests covering the library, CLI and browser adapter, including checks for invalid inputs, failed replacements, result order and full-snapshot correctness.
 
 For the smaller static build and the browser file, add the corresponding Rust targets once if needed. Then run the two build targets.
 
@@ -218,26 +231,28 @@ make -C release musl web
 ./release/build/musl/domains --index release/top-1m.idx --check release/top-1m.csv
 ```
 
-The outputs are `release/build/musl/domains`, its adjacent `top-1m.idx` and `release/build/domains.html`. The public build removes the local source path from the WebAssembly module. Two isolated builds with the same Rust toolchain produced identical musl binaries and HTML pages. Other toolchain versions can change the compiled bytes. To check a rebuild with the same toolchain, use these comparisons.
+The outputs are `release/build/musl/domains`, its adjacent `top-1m.idx`, `release/build/domains.wasm` and `release/build/domains.html`. The public build removes the local source path from the WebAssembly module. Two isolated builds with the same Rust toolchain produced identical musl binaries and HTML pages. Other toolchain versions can change the compiled bytes. To check a rebuild with the same toolchain, use these comparisons.
 
 ```sh
 cmp top-1m.idx release/build/rebuilt.idx
 cmp domains release/build/musl/domains
 cmp domains.html release/build/domains.html
+cmp domains.wasm release/build/domains.wasm
 ```
 
 ### How the index stays small
 
 The Rust builder sorts small groups of records on disk, merges them and learns up to 6,144 recurring fragments. It writes an index with a checksum. The first three characters select a bucket. The remaining names are stored in sorted blocks of up to nine entries. Shared prefixes, suffixes and Huffman-coded fragments save space. Each rank takes 20 bits.
 
-Startup validates the checksum, domain ordering and rank uniqueness. It keeps the compressed data and a small block directory in memory. An exact lookup narrows the search to the appropriate block. The first 4,096 ranks have direct pointers. Later rank lookups and substring searches can scan the list. Ordered export uses batches of 32,768 pointers to keep memory bounded.
+Startup validates the checksum, domain ordering and rank uniqueness. It keeps the compressed data and a small block directory in memory. An exact lookup narrows the search to the appropriate block. The first 8,192 ranks have direct pointers. Short prefixes can use these to collect popular names without reconstructing whole buckets. Later rank lookups and substring searches can scan the list. Ordered export uses batches of 32,768 pointers to keep memory bounded.
 
 ## Updating the list
 
 The C helper uses `/usr/bin/curl` and `/usr/bin/unzip` on Linux. It saves files beside its own executable, preserves an existing CSV and reuses an existing ZIP. Run a copy in an empty directory to obtain a new snapshot without overwriting the included one.
 
 ```sh
-snapshot=$(mktemp -d)
+mkdir -p .tmp
+snapshot=$(mktemp -d .tmp/tranco.XXXXXXXX)
 cp download-tranco "$snapshot/"
 "$snapshot/download-tranco"
 ./domains --build "$snapshot/top-1m.csv" --index "$snapshot/top-1m.idx"

@@ -12,6 +12,11 @@ const PREVIEW: bool = true;
 fn page_template(data: &[u8]) -> String {
     let current = r#"aria-current="page""#;
     let original = r#"href="../domains.html""#;
+    let combined = if PREVIEW {
+        r#"href="../combined/domains.html""#
+    } else {
+        r#"href="combined/domains.html""#
+    };
     let crux_link = if PREVIEW && data[8] == 7 {
         r#" <a class="link-btn" style="white-space:nowrap" href="../google-crux/domains.html#from-tranco" title="Search domain names from the Chrome UX Report">Google CrUX search →</a>"#
     } else {
@@ -31,13 +36,13 @@ fn page_template(data: &[u8]) -> String {
         // In DIX3, byte 8 is the number of names per block. The low-memory
         // preview pairs the optimized engine with the original index.
         (
-            "Lower RAM",
-            "This version uses the least memory by pairing the optimized engine with the original index.",
+            "Compact",
+            "This preview uses the original nine-name blocks. Choose Autocomplete for suggestions while typing.",
             [original, r#"href="domains.html""#, current],
         )
     } else {
         (
-            "Faster search",
+            "Fast preview",
             "Smaller blocks let the engine check fewer names per exact lookup.",
             [original, current, r#"href="domains-compact.html""#],
         )
@@ -47,6 +52,7 @@ fn page_template(data: &[u8]) -> String {
         .replace("@@VERSION_INFO@@", info)
         .replace("@@CRUX_LINK@@", crux_link)
         .replace("@@ORIGINAL_LINK@@", links[0])
+        .replace("@@COMBINED_LINK@@", combined)
         .replace("@@FAST_LINK@@", links[1])
         .replace("@@COMPACT_LINK@@", links[2])
 }

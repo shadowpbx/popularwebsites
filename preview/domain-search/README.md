@@ -107,7 +107,7 @@ web/target/bundle web/target/wasm32-unknown-unknown/release/domain_atlas.wasm ..
 web/target/bundle web/target/wasm32-unknown-unknown/release/domain_atlas.wasm ../compact.idx ../domains-compact.html
 ```
 
-The Rust bundler embeds the engine and each index in the `web/page.html` template. The seven-record index produces [Faster search](../domains.html) and the nine-record index produces [Lower RAM](../domains-compact.html). Keep both pages in `preview/` beside the [Original](../../domains.html) page for offline switching.
+The Rust bundler embeds the engine and each index in the `web/page.html` template. The seven-record index produces [Fast preview](../domains.html) and the nine-record index produces [Compact](../domains-compact.html). Keep both pages in `preview/` and [Combined](../../combined/domains.html) in `combined/` beside the [Autocomplete](../../domains.html) page for offline switching.
 
 ### Index format
 

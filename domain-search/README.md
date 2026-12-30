@@ -6,7 +6,7 @@ See the [project guide and measurements](../docs/README.md) for the dataset, ben
 
 Double-click [domains.html](../domains.html). The file includes the complete ranked list and the Rust search engine compiled to WebAssembly. It works offline without a server or an installation. Browser JavaScript connects the controls to the engine. Opening a result in a new tab visits that website.
 
-Try `goo`, `*pedia*`, or `#25`. Choose **Exact match** for a full hostname or a pasted URL. The **Index details** panel shows search timing and the engine's memory. The 10 MB cap applies to WebAssembly linear memory. The browser and its page rendering use additional RAM.
+Type `goo` for up to five ranked suggestions. Choose with ↑ or ↓ and press Enter to fill the field. Escape dismisses suggestions. Try `*pedia*` or `#25` for other modes. Choose **Exact match** for a full hostname or a pasted URL. The **Index details** panel shows search timing and the engine's memory. The 10 MB cap applies to WebAssembly linear memory. The browser and its page rendering use additional RAM.
 
 ## Run in a terminal
 
@@ -23,6 +23,7 @@ Enter a query per line. Type `:stats` for memory use, `:help` for commands, and 
 | --- | --- |
 | `google.com` | Exact match and popularity rank |
 | `https://Google.com:443/path` | Same hostname lookup |
+| `:suggest amazon` | Autocomplete starting with `amazon.com`, followed by `amazonaws.com` |
 | `goo*` | Ten most popular names starting with `goo` |
 | `*pedia*` | Ten most popular names containing `pedia` |
 | `#25` | The domain at rank 25 |
@@ -36,6 +37,7 @@ Quote wildcards and rank queries in the shell. The limit can be 1 through 1,000.
 
 ```sh
 ./domains google.com github.com 'https://example.com/path'
+./domains --limit 5 --suggest amazon
 ./domains --limit 5 'goo*'
 ./domains --alpha --prefix goo
 ./domains --contains pedia
@@ -47,7 +49,7 @@ printf 'google.com\ngoo*\n#25\n:stats\n' | ./domains
 
 ## Memory and speed
 
-The supplied snapshot has 1,000,000 ranked domains. Its index is 5,782,309 bytes. Search holds about 7.27 MB of index data in RAM, **included in** the roughly 8 MB measured for the complete supplied process. One MB is 1,000,000 bytes. On Linux, `--stats` reads current and peak resident memory from `/proc/self/status`. Memory use can vary with the build, system and snapshot.
+The supplied snapshot has 1,000,000 ranked domains. Its index is 5,782,309 bytes. Search holds about 6.90 MB of index data in RAM, **included in** the roughly 8 MB measured for the complete supplied process. One MB is 1,000,000 bytes. On Linux, `--stats` reads current and peak resident memory from `/proc/self/status`. Memory use can vary with the build, system and snapshot.
 
 The following commands enforce a limit of 9,999,999 bytes on the process's entire virtual address space, including startup. The CSV check performs an exact lookup at every rank. The export comparison verifies the original CRLF file byte for byte.
 
@@ -57,7 +59,7 @@ prlimit --as=9999999 -- ./domains --bench
 prlimit --as=9999999 -- ./domains --export | cmp - top-1m.csv
 ```
 
-The benchmark times 200,000 shuffled exact hits, 100,000 generated misses and 20,000 short alphabetical prefix queries for this snapshot. It excludes startup, sample preparation and terminal output. Popularity sorting examines every matching name. Substring searches and ranks beyond 4,096 can scan the full list. Alphabetical prefixes can stop at the requested limit.
+The benchmark times 200,000 shuffled exact hits, 100,000 generated misses and 20,000 short alphabetical prefix queries for this snapshot. It excludes startup, sample preparation and terminal output. Popularity sorting uses rank bounds to skip blocks. Short prefixes can use a cache of 8,192 ranked pointers. Rare substring searches and ranks beyond the cache can scan the full list. Alphabetical prefixes can stop at the requested limit.
 
 ## Export and update
 
@@ -80,7 +82,8 @@ The code uses the Rust standard library and forbids unsafe code. From the folder
 cd domain-search
 cargo build --offline --release
 cargo test --offline
-cargo test --offline --release --test cli -- --include-ignored
+cargo test --offline --release -- --include-ignored
+RUSTFLAGS="" cargo test --offline --release --manifest-path web/Cargo.toml -- --include-ignored
 target/release/domains --index ../top-1m.idx --stats
 ```
 
@@ -103,10 +106,15 @@ rustup target add wasm32-unknown-unknown
 cargo build --offline --release --manifest-path web/Cargo.toml --target wasm32-unknown-unknown \
   --config "target.wasm32-unknown-unknown.rustflags=['--remap-path-prefix=$(pwd -P)=domain-search']"
 rustc --edition=2021 -O web/bundle.rs -o web/target/bundle
-web/target/bundle web/target/wasm32-unknown-unknown/release/domain_atlas.wasm ../top-1m.idx ../domains.html
+install -m 644 web/target/wasm32-unknown-unknown/release/domain_atlas.wasm ../domains.wasm
+web/target/bundle ../domains.wasm ../top-1m.idx ../domains.html
 ```
 
 The source template lives in `web/page.html`. The Rust bundler embeds the engine and index into the final file. The ready-to-open file is `../domains.html`.
+
+### Autocomplete integration
+
+Open the snapshot once with `domain_search::load` and `snapshot.compact()`. Call `index.suggest(text, 5)` on edits. The [integration guide](../docs/tranco/README.md) covers ranking, the standalone WebAssembly interface and the timing data.
 
 ### Index format
 

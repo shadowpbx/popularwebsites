@@ -6,45 +6,6 @@ use std::{
 };
 const MAP: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-// The preview builds live together one directory below the original.
-const PREVIEW: bool = false;
-
-fn page_template(data: &[u8]) -> String {
-    let current = r#"aria-current="page""#;
-    let original = r#"href="../domains.html""#;
-    let (version, info, links) = if !PREVIEW {
-        (
-            "Original",
-            "The standard search engine and index, kept for comparison.",
-            [
-                current,
-                r#"href="preview/domains.html""#,
-                r#"href="preview/domains-compact.html""#,
-            ],
-        )
-    } else if data[8] == 9 {
-        // In DIX3, byte 8 is the number of names per block. The low-memory
-        // preview pairs the optimized engine with the original index.
-        (
-            "Lower RAM",
-            "This version uses the least memory by pairing the optimized engine with the original index.",
-            [original, r#"href="domains.html""#, current],
-        )
-    } else {
-        (
-            "Faster search",
-            "Smaller blocks let the engine check fewer names per exact lookup.",
-            [original, current, r#"href="domains-compact.html""#],
-        )
-    };
-    include_str!("page.html")
-        .replace("@@VERSION@@", version)
-        .replace("@@VERSION_INFO@@", info)
-        .replace("@@ORIGINAL_LINK@@", links[0])
-        .replace("@@FAST_LINK@@", links[1])
-        .replace("@@COMPACT_LINK@@", links[2])
-}
-
 fn base64(input: &[u8]) -> String {
     let mut encoded = Vec::with_capacity(input.len().div_ceil(3) * 4);
     for a in input.chunks(3) {
@@ -90,7 +51,7 @@ fn main() -> io::Result<()> {
             "Expected a WebAssembly module, version 3 index and .html output",
         ));
     }
-    let template = page_template(&data)
+    let template = include_str!("page.html")
         .replace("@@WASM@@", &base64(&wasm))
         .replace("@@BYTES@@", &data.len().to_string());
     let (head, tail) = template

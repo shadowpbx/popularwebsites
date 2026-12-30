@@ -32,7 +32,8 @@ web:
 	cd domain-search && $(CARGO) build $(CARGO_FLAGS) --manifest-path web/Cargo.toml --target $(WASM) --target-dir ../build/cargo \
 		--config "target.$(WASM).rustflags=['--remap-path-prefix=$$(pwd -P)=domain-search']"
 	$(RUSTC) --edition=2021 -O domain-search/web/bundle.rs -o build/bundle
-	build/bundle build/cargo/$(WASM)/release/domain_atlas.wasm top-1m.idx build/domains.html
+	install -m 644 build/cargo/$(WASM)/release/domain_atlas.wasm build/domains.wasm
+	build/bundle build/domains.wasm top-1m.idx build/domains.html
 
 verify: native
 	sha256sum --check SHA256SUMS
@@ -46,5 +47,5 @@ rebuild: native
 	cmp build/rebuilt.idx top-1m.idx
 
 test:
-	cd domain-search && $(CARGO) test $(CARGO_FLAGS) --target-dir ../build/cargo --test cli -- --include-ignored
+	cd domain-search && $(CARGO) test $(CARGO_FLAGS) --target-dir ../build/cargo -- --include-ignored
 	cd domain-search && RUSTFLAGS="" $(CARGO) test $(CARGO_FLAGS) --target-dir ../build/cargo --manifest-path web/Cargo.toml -- --include-ignored

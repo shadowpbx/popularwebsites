@@ -1,6 +1,6 @@
 # Running the native comparisons
 
-Run from the `preview/` directory on x86-64 Linux, with Rust and its musl target installed. The repository root contains the published executable and source. Adjust the CPU number if needed.
+Run from the `preview/` directory on x86-64 Linux, with Rust and its musl target installed. The commands below use the current root executable and source. The recorded preview baseline predates autocomplete. For that baseline, use the root executable and source from commit `03f9ddb385930d2e51e39c024a89ef3651d9407b`. Adjust the CPU number if needed.
 
 ```sh
 release=..

@@ -4,9 +4,11 @@ This directory is separate from [the published release](https://github.com/shado
 
 ## Try the preview
 
-Open [Faster search](domains.html) for quicker lookups with smaller blocks or [Lower RAM](domains-compact.html) for the smallest engine memory footprint. Each page works independently. To switch versions from the header, keep both files in the `preview` folder beside the [Original](../domains.html) page.
+Open [Fast preview](domains.html) for seven-name blocks or [Compact](domains-compact.html) for the original nine-name index. Both pages work independently. Use [Autocomplete](../domains.html) for Tranco suggestions.
 
-For alphabetical domain search, choose **Google CrUX search** below the heading on the Faster search page. The [CrUX page](../google-crux/domains.html) uses a separate database of 986,818 names from Google’s November 2026 Chrome UX Report. Keep `google-crux/` beside `preview/` for this link. The [CrUX folder](../google-crux/README.md) also works independently.
+Choose [**Combined**](../combined/domains.html) in either preview's header to search 1,613,937 names from Tranco and Google CrUX. Try `ama` or `docs`. The [Rust benchmarks](../docs/combined/README.md#speed) measure how quickly suggestions appear. To switch offline, keep `preview/` and `combined/` beside the main `domains.html`.
+
+For alphabetical domain search, choose **Google CrUX search** below the heading on the Fast preview page. The [CrUX page](../google-crux/domains.html) uses a separate database of 986,818 names from Google’s November 2026 Chrome UX Report. Keep `google-crux/` beside `preview/` for this link. The [CrUX folder](../google-crux/README.md) also works independently.
 
 For native Linux x86-64 search, the only required files are `domains` and one index. Keep `domains` running to avoid loading the list on every query. From this folder, run one of these commands.
 
@@ -19,7 +21,9 @@ Try `google.com`, `goo*`, `*pedia*`, `#25`, and `:stats`. Enter `:quit` to leave
 
 The default `top-1m.idx` uses seven names per block. `compact.idx` links to the original nine-record index. The `top-1m.csv` link points to the original data for verification. If moving this preview, copy the targets of the links or supply the corresponding files yourself. Both standalone HTML files work without these links.
 
-## Local measurements
+## Historical measurements
+
+The published column refers to the earlier release linked above. The updated root page now includes autocomplete and uses 7.41 MB of WebAssembly memory. See the [current comparison](../docs/tranco/README.md).
 
 | Metric | Published | Preview with original index | Preview default |
 | --- | ---: | ---: | ---: |

@@ -1,0 +1,16 @@
+trial	metric	unit	original	compact	fast
+1	Open index once	ms	117.0	128.1	97.2
+1	Exact	µs	1.373	0.931	0.543
+1	Prefix, 3 chars	µs	4.053	2.463	1.624
+1	Contains pedia	ms	38.2	34.0	35.0
+1	Ends in .co.uk	ms	24.7	0.3	0.3
+2	Open index once	ms	123.5	133.4	99.7
+2	Exact	µs	1.398	0.983	0.623
+2	Prefix, 3 chars	µs	4.102	2.448	1.636
+2	Contains pedia	ms	38.3	33.8	34.9
+2	Ends in .co.uk	ms	24.6	0.2	0.3
+3	Open index once	ms	120.2	128.5	99.3
+3	Exact	µs	1.407	0.986	0.610
+3	Prefix, 3 chars	µs	4.086	2.490	1.669
+3	Contains pedia	ms	38.5	34.1	35.0
+3	Ends in .co.uk	ms	24.5	0.4	0.3

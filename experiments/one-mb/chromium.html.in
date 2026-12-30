@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'">
+<title>Domain Atlas · Chromium comparison</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,sans-serif;color:#102f36;background:#f5f8f8;margin:0}
+main{max-width:720px;margin:6vh auto;padding:0 18px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.18;margin:10px 0}
+small{color:#00776f;font-weight:700;letter-spacing:.09em}
+p{color:#50696f;margin:12px 0}
+#status{font-weight:600;color:#005e59}
+#status[data-state="failed"]{color:#922}
+progress{display:block;width:100%;height:10px;accent-color:#00776f}
+table{margin:22px 0;border-collapse:collapse;width:100%;background:#fff;text-align:right;font-size:clamp(13px,3vw,16px);font-variant-numeric:tabular-nums}
+td,th{padding:12px 9px;border-bottom:1px solid #d9e5e5}
+th:first-child{text-align:left}
+tbody th{font-weight:500}
+td:not(:nth-child(2)){font-weight:650;color:#005e59}
+thead{background:#def5ef}
+@media(max-width:470px){
+ main{padding:0 10px}th,td{font-size:12px;padding:10px 4px}
+ td{white-space:nowrap}tbody th{font-size:11px}
+}
+</style>
+</head>
+<body>
+<main>
+ <small>DOMAIN ATLAS / GOOGLE CRUX</small>
+ <h1>Chromium comparison</h1>
+ <p>This local test checks every name and URL against the normalized CSV, then runs the same searches on all three indexes.</p>
+ <p role="status" id="status">Reading the three indexes…</p>
+ <progress max="986818" value="0" aria-label="Names checked"></progress>
+ <table>
+  <thead><tr><th>Measurement</th><th>Original</th><th>Compact</th><th>Fast</th></tr></thead>
+  <tbody></tbody>
+ </table>
+ <p>Keep this tab active. The table shows the median of eleven timed batches. Each query includes copying the input and formatting up to ten results. Reload to run again.</p>
+ <p>Memory figures cover each module’s linear memory. This test page also holds all three indexes and the reference rows. Use the standalone search page for normal searches.</p>
+</main>
+<script>
+'use strict';
+// Browser bindings for the two existing WebAssembly modules. All lookup and
+// result formatting code is inside the original Rust and experimental C modules.
+const label = document.getElementById('status');
+const bar = document.querySelector('progress');
+const encoder = new TextEncoder(), decoder = new TextDecoder();
+const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+function check(ok, message) {
+  if (!ok) throw Error(message);
+}
+function row(title, values) {
+  const tr = document.querySelector('tbody').insertRow();
+  const th = document.createElement('th');
+  th.scope = 'row';
+  th.textContent = title;
+  tr.append(th);
+  for (const value of values) tr.insertCell().textContent = value;
+}
+function bytes(id) {
+  const node = document.getElementById(id);
+  check(node, 'Missing test input ' + id);
+  const text = node.textContent;
+  node.remove();
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text);
+  const data = atob(text), result = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; ++i) result[i] = data.charCodeAt(i);
+  return result;
+}
+async function openModule(id) {
+  const db = bytes(id + 'Db');
+  const module = await WebAssembly.compile(bytes(id + 'Wasm'));
+  check(!WebAssembly.Module.imports(module).length, 'Unexpected imports');
+  const w = (await WebAssembly.instantiate(module)).exports;
+  const offset = w.allocate(db.length);
+  check(offset, 'Failed to allocate the index');
+  new Uint8Array(w.memory.buffer, offset, db.length).set(db);
+  const start = performance.now(), count = w.open_index(), elapsed = performance.now() - start;
+  check(count === 986818 && w.origins() === 1000000, 'Unexpected counts in ' + id);
+  const input = new Uint8Array(w.memory.buffer, w.query_buffer(), 8192);
+  const size = w.memory.buffer.byteLength;
+  const read = n => decoder.decode(new Uint8Array(w.memory.buffer, w.response_buffer(), n));
+  return {w, count, input, read, size, elapsed, bytes: db.length, data: db.length + w.directory_size()};
+}
+async function verify(engines) {
+  const rows = decoder.decode(bytes('rows'));
+  const samples = [];
+  let pos = 0;
+  for (let page = 0; page < bar.max; page += 100) {
+    const pages = engines.map(e => e.read(e.w.query(0, 0, 0, page, 100)));
+    let expected = bar.max + '\t0\t\n';
+    for (let i = page; i < Math.min(page + 100, bar.max); ++i) {
+      const tab = rows.indexOf('\t', pos), end = rows.indexOf('\n', tab);
+      check(tab > pos && end > tab, 'Incomplete reference row ' + i);
+      const host = rows.slice(pos, tab), v = Number(rows.slice(tab + 1, end));
+      pos = end + 1;
+      const url = (v & 131072 ? 'http://' : 'https://') + (v & 65536 ? 'www.' : '') +
+                  host + (v & 65535 ? ':' + (v & 65535) : '');
+      const line = host + '\t' + url + '\n';
+      expected += line;
+      const q = host.startsWith('www.') && host.slice(4).includes('.') ? 'www.' + host : host;
+      for (const e of engines) {
+        const n = encoder.encodeInto(q, e.input).written;
+        const hit = e.read(e.w.query(n, 1, 0, 0, 10));
+        if (hit !== '1\t1\t' + host + '\n' + line) throw Error('Exact lookup mismatch at ' + host);
+      }
+      if (i % 30 === 0 && samples.length < 32768) samples.push(encoder.encode(q));
+    }
+    check(pages.every(result => result === expected), 'Page mismatch at ' + page);
+    if (page % 20000 === 0) {
+      bar.value = page;
+      label.textContent = 'Checked ' + page.toLocaleString('en-US') + ' of 986,818 names on all three indexes…';
+      await pause();
+    }
+  }
+  check(pos === rows.length && samples.length === 32768, 'Incomplete verification');
+  bar.value = bar.max;
+  let seed = 3617;
+  for (let i = samples.length - 1; i > 0; --i) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const k = seed % (i + 1);
+    [samples[i], samples[k]] = [samples[k], samples[i]];
+  }
+  return samples;
+}
+function measure(engine, mode, samples, term, round) {
+  const {w, input} = engine;
+  const reps = mode < 2 ? samples.length : 1;
+  let checksum = 0;
+  const start = performance.now();
+  for (let i = 0; i < reps; ++i) {
+    const word = mode < 2 ? samples[(i + round * 991) & 32767] : term;
+    input.set(word);
+    checksum += w.query(mode === 0 ? 3 : word.length, mode, 0, 0, 10);
+  }
+  return {us: (performance.now() - start) * 1000 / reps, checksum};
+}
+async function run() {
+  const engines = [await openModule('old'), await openModule('new'), await openModule('fast')];
+  const mb = n => (n / 1e6).toFixed(3) + ' MB';
+  row('Database', engines.map(e => mb(e.bytes)));
+  row('Data and tables', engines.map(e => mb(e.data)));
+  row('Wasm memory', engines.map(e => mb(e.size)));
+  row('Open index once', engines.map(e => e.elapsed.toFixed(1) + ' ms'));
+  const samples = await verify(engines);
+  const tests = [['Exact', 1, ''], ['Prefix, 3 chars', 0, ''],
+                 ['Contains pedia', 2, 'pedia'], ['Ends in .co.uk', 3, '.co.uk']];
+  for (const [title, mode, q] of tests) {
+    label.textContent = 'Timing ' + title.toLowerCase() + '…';
+    const times = engines.map(() => []), term = encoder.encode(q);
+    for (let round = 0; round < 14; ++round) {
+      await pause();
+      // Rotate the order so every index runs first in several batches.
+      let expected;
+      for (let j = 0; j < engines.length; ++j) {
+        const index = (round + j) % engines.length;
+        const result = measure(engines[index], mode, samples, term, round);
+        if (j === 0) expected = result.checksum;
+        check(expected === result.checksum, 'Response length mismatch in ' + title);
+        if (round >= 3) times[index].push(result.us);
+      }
+    }
+    row(title, times.map(t => {
+      const us = t.sort((a, b) => a - b)[5];
+      return mode < 2 ? us.toFixed(3) + ' µs' : (us / 1000).toFixed(1) + ' ms';
+    }));
+  }
+  check(engines.every(e => e.w.memory.buffer.byteLength === e.size), 'Memory grew during search');
+  label.textContent = 'Verified all 986,818 names, URLs and exact lookups on all three indexes.';
+  label.dataset.state = 'passed';
+}
+window.addEventListener('load', () => run().catch(error => {
+  label.dataset.state = 'failed';
+  label.textContent = 'Test failed. ' + error.message;
+}));
+</script>
